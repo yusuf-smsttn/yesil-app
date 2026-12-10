@@ -74,6 +74,8 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
               // ------------------------------------------------- adım
               Kart(
                 renk: Renkler.saglik,
+                gecis: modulGecisi(Renkler.saglik),
+                yariCap: 28,
                 padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [

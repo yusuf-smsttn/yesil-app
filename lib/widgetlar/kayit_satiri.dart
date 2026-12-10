@@ -19,7 +19,12 @@ class KayitSatiri extends StatelessWidget {
     final modul = modulBul(kayit.modul);
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: IkonDairesi(ikon: modul.ikon, renk: modul.renk),
+      leading: IkonDairesi(
+        ikon: modul.ikon,
+        renk: modul.renk,
+        boyut: 40,
+        dolu: true,
+      ),
       title: Row(
         children: [
           Expanded(
@@ -27,12 +32,13 @@ class KayitSatiri extends StatelessWidget {
               modul.kayitAciklamasi(kayit),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
           if (kayit.qrIle) ...[
             const SizedBox(width: 6),
             Icon(
-              Icons.verified,
+              Icons.verified_rounded,
               size: 16,
               color: okunurRenk(context, Renkler.geriDonusum),
             ),
@@ -45,11 +51,12 @@ class KayitSatiri extends StatelessWidget {
             : '${tarihYaz(kayit.tarih)} · ${kayit.not}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 11, color: solukRenk(context)),
       ),
       trailing: silinebilir
           ? IconButton(
               tooltip: 'Sil',
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(Icons.delete_outline_rounded, size: 20),
               onPressed: () async {
                 final id = kayit.id;
                 if (id == null) return;
@@ -60,7 +67,14 @@ class KayitSatiri extends StatelessWidget {
                 if (onay) veri.kayitSil(id);
               },
             )
-          : null,
+          : Text(
+              kisaTarih(kayit.tarih),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: solukRenk(context),
+              ),
+            ),
     );
   }
 }

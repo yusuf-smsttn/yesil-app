@@ -60,6 +60,8 @@ class GeriDonusumSayfasi extends StatelessWidget {
             children: [
               Kart(
                 renk: Renkler.geriDonusum,
+                gecis: modulGecisi(Renkler.geriDonusum),
+                yariCap: 28,
                 padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [

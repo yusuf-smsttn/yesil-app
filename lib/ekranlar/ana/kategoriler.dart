@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yesil_app/moduller/modul.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
+import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/modul_karti.dart';
 
 /// Üç değer filtresi (Kendine, Doğaya, Topluma) ve 6 modül kartı.
@@ -26,19 +27,24 @@ class _KategorilerEkraniState extends State<KategorilerEkrani> {
       listenable: veri,
       builder: (context, _) => SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
           children: [
             Text(
               'Kategoriler',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
                   ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 2),
+            Text(
+              'Kendine, doğaya ve topluma katkını tek yerden yönet.',
+              style: TextStyle(fontSize: 12, color: solukRenk(context)),
+            ),
+            const SizedBox(height: 14),
             Wrap(
               spacing: 8,
-              runSpacing: 4,
+              runSpacing: 6,
               children: [
                 ChoiceChip(
                   label: const Text('Tümü'),
@@ -49,7 +55,9 @@ class _KategorilerEkraniState extends State<KategorilerEkrani> {
                   ChoiceChip(
                     label: Text('${d.ad} katkı'),
                     selected: _filtre == d,
-                    onSelected: (_) => setState(() => _filtre = d),
+                    onSelected: (_) => setState(
+                      () => _filtre = _filtre == d ? null : d,
+                    ),
                   ),
               ],
             ),
@@ -60,7 +68,7 @@ class _KategorilerEkraniState extends State<KategorilerEkrani> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 0.85,
+              childAspectRatio: 0.9,
               children: [
                 for (final m in moduller) ModulKarti(modul: m),
               ],

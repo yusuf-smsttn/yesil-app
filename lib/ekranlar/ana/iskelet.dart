@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/ekranlar/ana/ana_sayfa.dart';
@@ -10,6 +12,7 @@ import 'package:yesil_app/moduller/kan/kan_modulu.dart';
 import 'package:yesil_app/servisler/adim_servisi.dart';
 import 'package:yesil_app/servisler/bildirim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
+import 'package:yesil_app/tema.dart';
 
 /// Giriş yapıldıktan sonraki kabuk. Veriyi dinlemeye başlar,
 /// ilk kurulum yapılmadıysa kurulum ekranını, yapıldıysa sekmeleri gösterir.
@@ -67,7 +70,8 @@ class _UygulamaKabuguState extends State<UygulamaKabugu> {
   }
 }
 
-/// Alt menü: Ana Sayfa, Kategoriler, + (hızlı kayıt), Kazanımlar, Hesabım.
+/// Alt menü: Ana Sayfa, Kategoriler, ortada 45° eğik Kayıt Ekle düğmesi,
+/// Kazanımlar ve Hesabım.
 class AnaIskelet extends StatefulWidget {
   const AnaIskelet({super.key});
 
@@ -87,46 +91,192 @@ class _AnaIskeletState extends State<AnaIskelet> {
 
   @override
   Widget build(BuildContext context) {
-    // Menüdeki 3. düğme (+) bir sekme değil, hızlı kayıt penceresini açar.
-    final menuSirasi = _sekme >= 2 ? _sekme + 1 : _sekme;
-
     return Scaffold(
       body: IndexedStack(index: _sekme, children: _sayfalar),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: menuSirasi,
-        onDestinationSelected: (i) {
-          if (i == 2) {
-            hizliKayitAc(context);
-            return;
-          }
-          setState(() => _sekme = i > 2 ? i - 1 : i);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Ana Sayfa',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view),
-            label: 'Kategoriler',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle, size: 36),
-            label: 'Ekle',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.emoji_events_outlined),
-            selectedIcon: Icon(Icons.emoji_events),
-            label: 'Kazanımlar',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Hesabım',
+      bottomNavigationBar: _AltMenu(
+        secili: _sekme,
+        onSec: (i) => setState(() => _sekme = i),
+        onEkle: () => hizliKayitAc(context),
+      ),
+    );
+  }
+}
+
+class _AltMenu extends StatelessWidget {
+  final int secili;
+  final ValueChanged<int> onSec;
+  final VoidCallback onEkle;
+
+  const _AltMenu({
+    required this.secili,
+    required this.onSec,
+    required this.onEkle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final koyu = koyuMu(context);
+    final zemin = koyu ? const Color(0xFF171C19) : Colors.white;
+    final aktifRenk = koyu ? Renkler.adacayi : Renkler.ana;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: zemin,
+        border: Border(top: BorderSide(color: kenarRengi(context))),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: koyu ? 0.25 : 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
           ),
         ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 68,
+          child: Row(
+            children: [
+              _SekmeDugmesi(
+                ikon: Icons.home_outlined,
+                seciliIkon: Icons.home_rounded,
+                etiket: 'Ana Sayfa',
+                secili: secili == 0,
+                aktifRenk: aktifRenk,
+                onTap: () => onSec(0),
+              ),
+              _SekmeDugmesi(
+                ikon: Icons.grid_view_outlined,
+                seciliIkon: Icons.grid_view_rounded,
+                etiket: 'Kategoriler',
+                secili: secili == 1,
+                aktifRenk: aktifRenk,
+                onTap: () => onSec(1),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: onEkle,
+                  behavior: HitTestBehavior.opaque,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Positioned(
+                        top: -20,
+                        child: Transform.rotate(
+                          angle: math.pi / 4,
+                          child: Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Renkler.anaAcik, Renkler.anaKoyu],
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: koyu ? Renkler.koyuZemin : Renkler.krem,
+                                width: 3.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Renkler.ana.withValues(alpha: 0.38),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Transform.rotate(
+                              angle: -math.pi / 4,
+                              child: const Icon(
+                                Icons.add_rounded,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 8,
+                        child: Text(
+                          'Kayıt Ekle',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: aktifRenk,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _SekmeDugmesi(
+                ikon: Icons.bar_chart_outlined,
+                seciliIkon: Icons.bar_chart_rounded,
+                etiket: 'Kazanımlar',
+                secili: secili == 2,
+                aktifRenk: aktifRenk,
+                onTap: () => onSec(2),
+              ),
+              _SekmeDugmesi(
+                ikon: Icons.person_outline_rounded,
+                seciliIkon: Icons.person_rounded,
+                etiket: 'Hesabım',
+                secili: secili == 3,
+                aktifRenk: aktifRenk,
+                onTap: () => onSec(3),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SekmeDugmesi extends StatelessWidget {
+  final IconData ikon;
+  final IconData seciliIkon;
+  final String etiket;
+  final bool secili;
+  final Color aktifRenk;
+  final VoidCallback onTap;
+
+  const _SekmeDugmesi({
+    required this.ikon,
+    required this.seciliIkon,
+    required this.etiket,
+    required this.secili,
+    required this.aktifRenk,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final renk = secili ? aktifRenk : solukRenk(context);
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(secili ? seciliIkon : ikon, color: renk, size: 23),
+            const SizedBox(height: 3),
+            Text(
+              etiket,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: secili ? FontWeight.w800 : FontWeight.w600,
+                color: renk,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

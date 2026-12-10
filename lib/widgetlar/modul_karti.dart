@@ -14,6 +14,8 @@ class ModulKarti extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Kart(
+      yariCap: 24,
+      padding: const EdgeInsets.all(15),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => modul.sayfa()),
       ),
@@ -22,29 +24,22 @@ class ModulKarti extends StatelessWidget {
         children: [
           Row(
             children: [
-              IkonDairesi(ikon: modul.ikon, renk: modul.renk),
+              IkonDairesi(ikon: modul.ikon, renk: modul.renk, boyut: 38),
               const Spacer(),
-              Text(
-                modul.deger.ad,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: okunurRenk(context, modul.renk),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              EtiketRozeti(metin: modul.deger.ad, renk: modul.renk),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             modul.baslik,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
           Text(
             modul.kisaOzet(veri),
-            style: TextStyle(fontSize: 12, color: solukRenk(context)),
+            style: TextStyle(fontSize: 11, color: solukRenk(context)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),

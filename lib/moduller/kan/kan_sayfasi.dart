@@ -43,6 +43,8 @@ class KanSayfasi extends StatelessWidget {
               // --------------------------------------- bekleme halkası
               Kart(
                 renk: Renkler.kan,
+                gecis: modulGecisi(Renkler.kan),
+                yariCap: 28,
                 padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [

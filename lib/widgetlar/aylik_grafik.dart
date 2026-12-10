@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/modeller/kayit.dart';
+import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/yardimci.dart';
 
-/// Son dört ayın kayıt sayısını çubuklarla gösterir.
+/// Son dört ayın kayıt sayısını yuvarlak uçlu çubuklarla gösterir.
 class AylikGrafik extends StatelessWidget {
   final List<Kayit> kayitlar;
 
@@ -19,10 +20,10 @@ class AylikGrafik extends StatelessWidget {
       for (final ay in aylar) kayitlar.where((k) => ayniAy(k.tarih, ay)).length,
     ];
     final enBuyuk = sayilar.fold<int>(1, (a, b) => b > a ? b : a);
-    final ana = Theme.of(context).colorScheme.primary;
+    final ana = okunurRenk(context, Renkler.ana);
 
     return SizedBox(
-      height: 170,
+      height: 154,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -33,21 +34,37 @@ class AylikGrafik extends StatelessWidget {
                 children: [
                   Text(
                     '${sayilar[i]}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 32,
-                    height: 4 + 110 * sayilar[i] / enBuyuk,
-                    decoration: BoxDecoration(
-                      color: i == aylar.length - 1
-                          ? ana
-                          : ana.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(8),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: i == aylar.length - 1 ? ana : solukRenk(context),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(ayKisaAdi(aylar[i])),
+                  Container(
+                    width: 30,
+                    height: 8 + 92 * sayilar[i] / enBuyuk,
+                    decoration: BoxDecoration(
+                      color: i == aylar.length - 1
+                          ? ana
+                          : ana.withValues(alpha: 0.25 + i * 0.18),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(12),
+                        bottom: Radius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    ayKisaAdi(aylar[i]),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: i == aylar.length - 1
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: i == aylar.length - 1 ? ana : solukRenk(context),
+                    ),
+                  ),
                 ],
               ),
             ),

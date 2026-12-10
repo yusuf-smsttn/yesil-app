@@ -109,6 +109,12 @@ class _Icerik extends StatelessWidget {
         // ----------------------------------------------------- üst kart
         Kart(
           renk: Renkler.sigara,
+          gecis: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Renkler.ana, Renkler.anaKoyu],
+          ),
+          yariCap: 28,
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,11 +188,58 @@ class _Icerik extends StatelessWidget {
 
         // ------------------------------------------------------ düğmeler
         const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: () => _ac(context, const KrizEkrani()),
-          style: buyukButon,
-          icon: const Icon(Icons.air),
-          label: const Text('Şu an içme isteğim var'),
+        Kart(
+          renk: Renkler.esya,
+          gecis: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFD97706), Color(0xFFB45309)],
+          ),
+          yariCap: 22,
+          padding: const EdgeInsets.all(16),
+          onTap: () => _ac(context, const KrizEkrani()),
+          child: Row(
+            children: [
+              const Icon(Icons.air_rounded, color: Colors.white, size: 28),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Şu an içme isteğim var',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Akciğer nefesi ve 3 dakikalık destek rehberi',
+                      style: TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'Destek Al',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         Row(

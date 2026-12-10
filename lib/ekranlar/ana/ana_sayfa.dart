@@ -9,12 +9,17 @@ import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/kayit_satiri.dart';
 import 'package:yesil_app/widgetlar/modul_karti.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
-import 'package:yesil_app/widgetlar/orman.dart';
 import 'package:yesil_app/yardimci.dart';
 
-/// Ana sayfa: selamlama, bu ayın özeti, odak kartı, iki küçük kart ve son kayıtlar.
+/// Ana sayfa: selamlama + tema geçişi, bu ayın katkı özeti, özelleştirilebilir
+/// odak kartı, iki küçük modül kartı ve son kayıtlar.
 class AnaSayfa extends StatelessWidget {
   const AnaSayfa({super.key});
+
+  void _temaGecis(BuildContext context) {
+    final yeni = koyuMu(context) ? 'acik' : 'koyu';
+    veri.kullaniciGuncelle({'tema': yeni});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,12 +30,11 @@ class AnaSayfa extends StatelessWidget {
         final odak = modulBul(k?.odakModul ?? 'sigara');
         final digerleri =
             tumModuller.where((m) => m.id != odak.id).take(2).toList();
-        final puan = toplamPuan(veri);
-        final seviye = seviyeBul(puan);
+        final koyu = koyuMu(context);
 
         return SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
             children: [
               // ------------------------------------------------ selamlama
               Row(
@@ -40,9 +44,17 @@ class AnaSayfa extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          gunVeTarih(DateTime.now()),
-                          style: TextStyle(color: solukRenk(context)),
+                          'YEŞİL YAŞAM ASİSTANI · ${gunVeTarih(DateTime.now()).toUpperCase()}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.7,
+                            color: okunurRenk(context, Renkler.ana),
+                          ),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           (k?.ad ?? '').isEmpty
                               ? 'Merhaba'
@@ -51,37 +63,37 @@ class AnaSayfa extends StatelessWidget {
                               .textTheme
                               .headlineSmall
                               ?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
                               ),
                         ),
                       ],
                     ),
                   ),
-                  Tooltip(
-                    message: 'Seviye ${seviye.no} · ${seviye.ad}',
-                    child: SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: FittedBox(
-                        child: AgacCizimi(
-                          seviye: seviye.no,
-                          zeminRengi: Theme.of(context)
-                              .colorScheme
-                              .primary
-                              .withValues(alpha: 0.12),
-                          ikonRengi: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
+                  const SizedBox(width: 8),
+                  Kart(
+                    yariCap: 16,
+                    padding: const EdgeInsets.all(10),
+                    onTap: () => _temaGecis(context),
+                    child: Icon(
+                      koyu ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+                      size: 20,
+                      color: koyu ? const Color(0xFFFBBF24) : Renkler.ana,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
+
+              // ---------------------------------------- aylık katkı özeti
               _AyOzetiKarti(kayitlar: veri.kayitlar),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+
+              // ------------------------------------------------ odak kartı
               _OdakKarti(modul: odak),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+
+              // -------------------------------------------- iki küçük kart
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -91,31 +103,47 @@ class AnaSayfa extends StatelessWidget {
                   ],
                 ],
               ),
+
+              // ----------------------------------------------- son kayıtlar
               BolumBasligi(
-                'Son kayıtlar',
+                'Son İyilik Kayıtların',
                 sag: TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const TumKayitlarEkrani(),
                     ),
                   ),
-                  child: const Text('Tümünü gör'),
+                  child: const Text(
+                    'Tümünü Gör',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
-              Kart(
-                child: veri.kayitlar.isEmpty
-                    ? const BosDurum(
-                        ikon: Icons.add_circle_outline,
-                        metin: 'Henüz kayıt yok. Alttaki + düğmesiyle '
-                            'ilk kaydını ekle.',
-                      )
-                    : Column(
-                        children: [
-                          for (final kayit in veri.kayitlar.take(3))
-                            KayitSatiri(kayit: kayit),
-                        ],
+              if (veri.kayitlar.isEmpty)
+                const Kart(
+                  child: BosDurum(
+                    ikon: Icons.add_circle_outline,
+                    metin: 'Henüz kayıt yok. Ortadaki + düğmesiyle '
+                        'ilk kaydını ekle.',
+                  ),
+                )
+              else
+                Column(
+                  children: [
+                    for (final kayit in veri.kayitlar.take(3))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Kart(
+                          yariCap: 20,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                          child: KayitSatiri(kayit: kayit),
+                        ),
                       ),
-              ),
+                  ],
+                ),
             ],
           ),
         );
@@ -124,7 +152,8 @@ class AnaSayfa extends StatelessWidget {
   }
 }
 
-/// Bu ay girilen kayıt sayısı. Dokununca üç değere göre dağılımı açılır.
+/// Bu ay girilen kayıt sayısı: orman yeşili geçişli özet kartı.
+/// Dokununca üç değere göre dağılımı açılır.
 class _AyOzetiKarti extends StatefulWidget {
   final List<Kayit> kayitlar;
   const _AyOzetiKarti({required this.kayitlar});
@@ -145,35 +174,108 @@ class _AyOzetiKartiState extends State<_AyOzetiKarti> {
         buAy.where((k) => modulBul(k.modul).deger == d).length;
 
     return Kart(
+      renk: Renkler.ana,
+      gecis: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Renkler.ana, Renkler.anaKoyu],
+      ),
+      yariCap: 26,
+      padding: const EdgeInsets.all(20),
       onTap: () => setState(() => _acik = !_acik),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const IkonDairesi(ikon: Icons.calendar_month, renk: Renkler.ana),
-              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  'Bu ay ${buAy.length} katkı kaydettin',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${ayVeYil(simdi).toUpperCase()} KATKI ÖZETİ',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                        color: Renkler.adacayiPastel.withValues(alpha: 0.9),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '${buAy.length}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            height: 1,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Flexible(
+                          child: Text(
+                            'somut iyilik ve geri dönüşüm',
+                            style: TextStyle(
+                              color: Renkler.adacayiPastel,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Küçük adımlar kalıcı değişimler yaratır.',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.82),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Icon(_acik ? Icons.expand_less : Icons.expand_more),
+              const SizedBox(width: 12),
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  _acik ? Icons.expand_less_rounded : Icons.eco_rounded,
+                  color: Renkler.adacayiPastel,
+                  size: 26,
+                ),
+              ),
             ],
           ),
           if (_acik) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                for (final d in Deger.values)
-                  Expanded(
-                    child: SayiKutusu(
-                      deger: '${degerSayisi(d)}',
-                      etiket: d.ad,
-                      renk: Renkler.ana,
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  for (final d in Deger.values)
+                    Expanded(
+                      child: SayiKutusu(
+                        deger: '${degerSayisi(d)}',
+                        etiket: d.ad,
+                        renk: Colors.white,
+                        ortala: true,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         ],
@@ -182,7 +284,8 @@ class _AyOzetiKartiState extends State<_AyOzetiKarti> {
   }
 }
 
-/// Kullanıcının seçtiği modülün üç özet sayısı ve hedef çubuğu.
+/// Kullanıcının seçtiği odak modül kartı: beyaz/koyu yükseltilmiş kart,
+/// 3 sütunlu iç istatistik şeridi ve hedef ilerleme çubuğu.
 class _OdakKarti extends StatelessWidget {
   final Modul modul;
   const _OdakKarti({required this.modul});
@@ -191,15 +294,36 @@ class _OdakKarti extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      backgroundColor: kartRengi(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (pencere) => SafeArea(
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8, left: 4),
+              child: Text(
+                'Ana sayfada hangi modülü görmek istersin?',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+            ),
             for (final m in tumModuller)
               ListTile(
-                leading: IkonDairesi(ikon: m.ikon, renk: m.renk),
-                title: Text(m.baslik),
-                trailing: m.id == modul.id ? const Icon(Icons.check) : null,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: IkonDairesi(ikon: m.ikon, renk: m.renk, boyut: 38),
+                title: Text(
+                  m.baslik,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                trailing: m.id == modul.id
+                    ? Icon(Icons.check_circle_rounded,
+                        color: okunurRenk(pencere, Renkler.ana))
+                    : null,
                 onTap: () {
                   veri.kullaniciGuncelle({'odakModul': m.id});
                   Navigator.of(pencere).pop();
@@ -215,10 +339,13 @@ class _OdakKarti extends StatelessWidget {
   Widget build(BuildContext context) {
     final ozetler = modul.ozet(veri);
     final hedefMetni = modul.hedefMetni(veri);
+    final ilerleme = modul.hedefIlerleme(veri);
+    final yuzde = (ilerleme * 100).round();
+    final vurgu = okunurRenk(context, modul.renk);
 
     return Kart(
-      renk: modul.renk,
-      padding: const EdgeInsets.all(20),
+      yariCap: 26,
+      padding: const EdgeInsets.all(16),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => modul.sayfa()),
       ),
@@ -227,46 +354,114 @@ class _OdakKarti extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(modul.ikon, color: Colors.white),
-              const SizedBox(width: 8),
+              IkonDairesi(ikon: modul.ikon, renk: modul.renk, boyut: 42),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  modul.baslik,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      modul.baslik,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      modul.aciklama,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: solukRenk(context)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _degistir(context),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: icKutuRengi(context),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: kenarRengi(context)),
+                  ),
+                  child: const Text(
+                    'Değiştir',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                onPressed: () => _degistir(context),
-                child: const Text('Değiştir'),
-              ),
+              const SizedBox(width: 2),
+              Icon(Icons.chevron_right_rounded,
+                  size: 18, color: solukRenk(context)),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              for (final o in ozetler)
-                Expanded(
-                  child: SayiKutusu(
-                    deger: o.deger,
-                    etiket: o.etiket,
-                    renk: Colors.white,
-                  ),
-                ),
-            ],
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            decoration: BoxDecoration(
+              color: icKutuRengi(context),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  for (var i = 0; i < ozetler.length; i++) ...[
+                    if (i > 0)
+                      VerticalDivider(
+                        width: 1,
+                        thickness: 1,
+                        color: kenarRengi(context),
+                      ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: SayiKutusu(
+                          deger: ozetler[i].deger,
+                          etiket: ozetler[i].etiket,
+                          renk: i == 0 ? modul.renk : null,
+                          ortala: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
           if (hedefMetni.isNotEmpty) ...[
             const SizedBox(height: 14),
-            IlerlemeCubugu(
-              deger: modul.hedefIlerleme(veri),
-              renk: Colors.white,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    hedefMetni,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: solukRenk(context),
+                    ),
+                  ),
+                ),
+                Text(
+                  '%$yuzde',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: vurgu,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 6),
-            Text(hedefMetni, style: const TextStyle(color: Colors.white70)),
+            IlerlemeCubugu(deger: ilerleme, renk: vurgu),
           ],
         ],
       ),
