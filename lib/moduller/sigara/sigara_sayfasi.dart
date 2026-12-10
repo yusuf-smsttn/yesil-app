@@ -98,10 +98,13 @@ class _Icerik extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gecen = s.gecenSure;
-    final siradaki = iyilesmeAsamalari
-        .where((a) => gecen < a.sure)
-        .cast<IyilesmeAsamasi?>()
-        .firstWhere((_) => true, orElse: () => null);
+    IyilesmeAsamasi? siradaki;
+    for (final a in iyilesmeAsamalari) {
+      if (gecen < a.sure) {
+        siradaki = a;
+        break;
+      }
+    }
 
     return ListView(
       padding: const EdgeInsets.all(16),

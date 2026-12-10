@@ -96,7 +96,10 @@ class AnaSayfa extends StatelessWidget {
               const SizedBox(height: 12),
 
               // -------------------------------------------- hızlı su takibi
-              const _HizliSuCubugu(),
+              _HizliSuCubugu(
+                suMl: veri.bugun.suMl,
+                hedefMl: k?.suHedefiMl ?? 2000,
+              ),
               const SizedBox(height: 12),
 
               // -------------------------------------------- iki küçük kart
@@ -477,7 +480,10 @@ class _OdakKarti extends StatelessWidget {
 
 /// Ana sayfadan tek dokunuşla +250 ml su ekleme çubuğu.
 class _HizliSuCubugu extends StatelessWidget {
-  const _HizliSuCubugu();
+  final int suMl;
+  final int hedefMl;
+
+  const _HizliSuCubugu({required this.suMl, required this.hedefMl});
 
   void _suEkle(BuildContext context) {
     veri.gunlukGuncelle(DateTime.now(), {'suMl': FieldValue.increment(250)});
@@ -493,9 +499,7 @@ class _HizliSuCubugu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final su = veri.bugun.suMl;
-    final hedef = veri.kullanici?.suHedefiMl ?? 2000;
-    final oran = hedef <= 0 ? 0.0 : (su / hedef).clamp(0.0, 1.0);
+    final oran = hedefMl <= 0 ? 0.0 : (suMl / hedefMl).clamp(0.0, 1.0);
     final suRengi = okunurRenk(context, Renkler.geriDonusum);
 
     return Kart(
@@ -528,7 +532,7 @@ class _HizliSuCubugu extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      '${sayiYaz(su)} / ${sayiYaz(hedef)} ml',
+                      '${sayiYaz(suMl)} / ${sayiYaz(hedefMl)} ml',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
