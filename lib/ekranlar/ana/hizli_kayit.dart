@@ -30,7 +30,7 @@ void hizliKayitAc(BuildContext context) {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Yeni İyilik Kaydı',
+                          'Yeni iyilik kaydı',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,

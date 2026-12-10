@@ -233,7 +233,7 @@ class _Icerik extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text(
-                  'Destek Al',
+                  'Destek al',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 11,

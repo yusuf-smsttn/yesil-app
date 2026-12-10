@@ -51,8 +51,14 @@ class _AylikGrafikState extends State<AylikGrafik> {
         sayilar[k.tarih.month - 1]++;
       }
     }
-    final enBuyuk = sayilar.fold<int>(1, (a, b) => b > a ? b : a);
-    final yilToplami = sayilar.fold<int>(0, (a, b) => a + b);
+    // En yüksek ay çubuğun tam boyunu belirler. 1'den başlıyor ki hiç kayıt
+    // yokken 0'a bölme olmasın.
+    var enBuyuk = 1;
+    var yilToplami = 0;
+    for (final sayi in sayilar) {
+      if (sayi > enBuyuk) enBuyuk = sayi;
+      yilToplami += sayi;
+    }
     final seciliSayi = sayilar[_seciliAy - 1];
     final ana = okunurRenk(context, Renkler.ana);
     final koyu = koyuMu(context);

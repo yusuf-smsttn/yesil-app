@@ -25,6 +25,8 @@ class UygulamaKabugu extends StatefulWidget {
 }
 
 class _UygulamaKabuguState extends State<UygulamaKabugu> {
+  // initState: ekran ilk açıldığında bir kez çalışır. Veriyi dinlemeye,
+  // adım sayara ve bildirime burada başlanır.
   @override
   void initState() {
     super.initState();
@@ -33,6 +35,8 @@ class _UygulamaKabuguState extends State<UygulamaKabugu> {
     adimServisi.izinVarsaBaslat();
   }
 
+  // dispose: ekran kapanırken (çıkış yapınca) bir kez çalışır. Başlatılan
+  // her şey burada durdurulur, yoksa arka planda çalışmaya devam eder.
   @override
   void dispose() {
     veri.removeListener(_hatirlatmayiGuncelle);
@@ -80,6 +84,8 @@ class AnaIskelet extends StatefulWidget {
 }
 
 class _AnaIskeletState extends State<AnaIskelet> {
+  // Seçili sekmenin sırası. Bu değer değişince ekran yeniden çizilmeli,
+  // bu yüzden AnaIskelet StatefulWidget ve değişiklik setState ile yapılıyor.
   int _sekme = 0;
 
   static const _sayfalar = <Widget>[
@@ -201,7 +207,7 @@ class _AltMenu extends StatelessWidget {
                       Positioned(
                         bottom: 8,
                         child: Text(
-                          'Kayıt Ekle',
+                          'Kayıt ekle',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,

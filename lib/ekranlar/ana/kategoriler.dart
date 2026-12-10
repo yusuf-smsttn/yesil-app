@@ -15,14 +15,17 @@ class KategorilerEkrani extends StatefulWidget {
 }
 
 class _KategorilerEkraniState extends State<KategorilerEkrani> {
+  // Seçili filtre. null ise "Tümü" seçili. Filtre düğmesine basılınca
+  // setState(() => _filtre = f) çağrılır ve build yeniden çalışır.
   Deger? _filtre;
 
-  String _filtreEtiketi(Deger? d) => switch (d) {
-        null => 'Tümü',
-        Deger.dogaya => 'Doğaya Katkı',
-        Deger.kendine => 'Kendine İyi Bak',
-        Deger.topluma => 'Topluma Fayda',
-      };
+  /// Filtre düğmelerindeki yazı. d null ise "Tümü" seçilidir.
+  String _filtreEtiketi(Deger? d) {
+    if (d == Deger.dogaya) return 'Doğaya katkı';
+    if (d == Deger.kendine) return 'Kendine iyi bak';
+    if (d == Deger.topluma) return 'Topluma fayda';
+    return 'Tümü';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +47,7 @@ class _KategorilerEkraniState extends State<KategorilerEkrani> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
           children: [
             Text(
-              'İyilik & Yaşam Modülleri',
+              'İyilik ve yaşam modülleri',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,

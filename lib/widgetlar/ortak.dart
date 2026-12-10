@@ -4,6 +4,9 @@ import 'package:yesil_app/tema.dart';
 
 /// Uygulamanın her yerinde kullanılan yumuşak kenarlıklı, yuvarlak köşeli kart.
 /// [gecis] verilirse renk geçişli (gradient) kahraman kartı olarak çizilir.
+///
+/// Yapıcıdaki required parametreler zorunlu, diğerleri isteğe bağlı.
+/// padding ve yariCap verilmezse varsayılan değerleri kullanılır.
 class Kart extends StatelessWidget {
   final Widget child;
   final Color? renk;

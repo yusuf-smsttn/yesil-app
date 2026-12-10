@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/tema.dart';
+import 'package:yesil_app/widgetlar/cizim.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
 
 /// Yaşam Ormanı: katkı arttıkça büyüyen vektör ağaç çizimi, aşama önizleme
@@ -371,152 +372,121 @@ class AgacCizimi extends StatelessWidget {
   }
 }
 
+/// Ağacı çizen sınıf. CustomPainter'dan kalıtım alır (extends) ve paint
+/// metodunu ezer (override). Çizim 200 x 136'lık bir alana göre yazıldı,
+/// canvas.scale ile ekrandaki boyuta büyütülür.
+/// Her aşamada sırayla gölge, gövde ve dallar, sonra yaprak kümeleri çizilir.
+/// Sonradan çizilen önde görünür.
 class _AgacCizici extends CustomPainter {
   final int seviye;
   const _AgacCizici({required this.seviye});
 
+  static const _kahve = Color(0xFF5C4033); // gövde ve dallar
+  static const _yaprak = Color(0xFF528F6B); // orta tonda yeşil
+  static final _golge = Renkler.adacayi.withValues(alpha: 0.38);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / 200;
-    final sy = size.height / 136;
     canvas.save();
-    canvas.scale(sx, sy);
+    canvas.scale(size.width / 200, size.height / 136);
 
-    final golge = Paint()..color = Renkler.adacayi.withValues(alpha: 0.38);
-    final govde = Paint()
-      ..color = const Color(0xFF5C4033)
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
+    // 10 seviye 4 çizimle gösteriliyor.
     if (seviye <= 2) {
-      canvas.drawOval(
-        Rect.fromCenter(center: const Offset(100, 114), width: 100, height: 18),
-        golge,
-      );
-      canvas.drawLine(
-        const Offset(100, 112),
-        const Offset(100, 74),
-        Paint()
-          ..color = Renkler.ana
-          ..strokeWidth = 5.5
-          ..strokeCap = StrokeCap.round,
-      );
-      final sol = Path()
-        ..moveTo(100, 86)
-        ..cubicTo(82, 86, 72, 74, 72, 60)
-        ..cubicTo(86, 60, 100, 72, 100, 86)
-        ..close();
-      final sag = Path()
-        ..moveTo(100, 78)
-        ..cubicTo(118, 78, 128, 66, 128, 52)
-        ..cubicTo(114, 52, 100, 64, 100, 78)
-        ..close();
-      canvas.drawPath(sol, Paint()..color = Renkler.anaAcik);
-      canvas.drawPath(sag, Paint()..color = Renkler.ana);
+      _filiz(canvas);
     } else if (seviye <= 4) {
-      canvas.drawOval(
-        Rect.fromCenter(center: const Offset(100, 116), width: 112, height: 18),
-        golge,
-      );
-      canvas.drawLine(
-          const Offset(100, 114), const Offset(100, 62), govde..strokeWidth = 6.5);
-      canvas.drawLine(
-          const Offset(100, 84), const Offset(82, 68), govde..strokeWidth = 4);
-      canvas.drawLine(
-          const Offset(100, 76), const Offset(118, 60), govde..strokeWidth = 4);
-      canvas.drawCircle(
-          const Offset(100, 52), 25, Paint()..color = Renkler.anaAcik);
-      canvas.drawCircle(
-          const Offset(80, 64), 17, Paint()..color = Renkler.ana);
-      canvas.drawCircle(
-          const Offset(120, 60), 17, Paint()..color = const Color(0xFF528F6B));
+      _fidan(canvas);
     } else if (seviye <= 7) {
-      canvas.drawOval(
-        Rect.fromCenter(center: const Offset(100, 118), width: 136, height: 20),
-        golge,
-      );
-      canvas.drawLine(
-        const Offset(46, 115),
-        const Offset(46, 94),
-        Paint()
-          ..color = Renkler.ana
-          ..strokeWidth = 3.5
-          ..strokeCap = StrokeCap.round,
-      );
-      canvas.drawCircle(
-          const Offset(46, 88), 11, Paint()..color = const Color(0xFF528F6B));
-
-      canvas.drawLine(
-          const Offset(104, 116), const Offset(104, 54), govde..strokeWidth = 8.5);
-      canvas.drawLine(
-          const Offset(104, 82), const Offset(82, 64), govde..strokeWidth = 4.5);
-      canvas.drawLine(
-          const Offset(104, 74), const Offset(126, 56), govde..strokeWidth = 4.5);
-      canvas.drawCircle(
-          const Offset(104, 44), 29, Paint()..color = Renkler.ana);
-      canvas.drawCircle(
-          const Offset(78, 58), 22, Paint()..color = Renkler.anaAcik);
-      canvas.drawCircle(
-          const Offset(130, 56), 22, Paint()..color = Renkler.anaAcik);
-      canvas.drawCircle(
-          const Offset(104, 28), 19, Paint()..color = const Color(0xFF528F6B));
+      _agac(canvas);
     } else {
-      canvas.drawOval(
-        Rect.fromCenter(center: const Offset(100, 120), width: 156, height: 22),
-        golge,
-      );
-      canvas.drawLine(
-          const Offset(42, 118), const Offset(42, 88), govde..strokeWidth = 4.5);
-      canvas.drawCircle(
-          const Offset(42, 80), 15, Paint()..color = Renkler.anaAcik);
-      canvas.drawCircle(
-          const Offset(33, 86), 10, Paint()..color = const Color(0xFF528F6B));
-      canvas.drawLine(
-          const Offset(158, 118), const Offset(158, 90), govde..strokeWidth = 4.5);
-      canvas.drawCircle(
-          const Offset(158, 82), 14, Paint()..color = Renkler.ana);
-      canvas.drawLine(
-          const Offset(100, 118), const Offset(100, 54), govde..strokeWidth = 9.5);
-      canvas.drawLine(
-          const Offset(100, 84), const Offset(76, 64), govde..strokeWidth = 5);
-      canvas.drawLine(
-          const Offset(100, 76), const Offset(124, 58), govde..strokeWidth = 5);
-      canvas.drawCircle(
-          const Offset(100, 44), 31, Paint()..color = Renkler.anaKoyu);
-      canvas.drawCircle(
-          const Offset(72, 58), 23, Paint()..color = Renkler.ana);
-      canvas.drawCircle(
-          const Offset(128, 56), 23, Paint()..color = Renkler.ana);
-      canvas.drawCircle(
-          const Offset(100, 28), 20, Paint()..color = Renkler.anaAcik);
-      canvas.drawCircle(
-          const Offset(82, 40), 15, Paint()..color = const Color(0xFF528F6B));
-      final sari = Paint()..color = const Color(0xFFFDE68A);
-      final pembe = Paint()..color = const Color(0xFFFCA5A5);
-      canvas.drawCircle(const Offset(76, 52), 3.2, sari);
-      canvas.drawCircle(const Offset(116, 44), 3.2, sari);
-      canvas.drawCircle(const Offset(98, 24), 3.2, pembe);
-      canvas.drawCircle(const Offset(126, 60), 3.0, pembe);
-      final kus = Paint()
-        ..color = Renkler.ana
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round;
-      final kus1 = Path()
-        ..moveTo(54, 26)
-        ..quadraticBezierTo(59, 21, 63, 26)
-        ..quadraticBezierTo(67, 21, 72, 26);
-      final kus2 = Path()
-        ..moveTo(134, 20)
-        ..quadraticBezierTo(138, 16, 141, 20)
-        ..quadraticBezierTo(144, 16, 148, 20);
-      canvas.drawPath(kus1, kus);
-      canvas.drawPath(kus2, kus);
+      _koru(canvas);
     }
 
     canvas.restore();
   }
 
+  /// Seviye 1-2: iki yapraklı filiz.
+  void _filiz(Canvas canvas) {
+    oval(canvas, 100, 114, 100, 18, _golge);
+    cizgi(canvas, 100, 112, 100, 74, 5.5, Renkler.ana);
+    final solYaprak = Path()
+      ..moveTo(100, 86)
+      ..cubicTo(82, 86, 72, 74, 72, 60)
+      ..cubicTo(86, 60, 100, 72, 100, 86)
+      ..close();
+    final sagYaprak = Path()
+      ..moveTo(100, 78)
+      ..cubicTo(118, 78, 128, 66, 128, 52)
+      ..cubicTo(114, 52, 100, 64, 100, 78)
+      ..close();
+    canvas.drawPath(solYaprak, Paint()..color = Renkler.anaAcik);
+    canvas.drawPath(sagYaprak, Paint()..color = Renkler.ana);
+  }
+
+  /// Seviye 3-4: gövde, iki dal ve üç yaprak kümesi.
+  void _fidan(Canvas canvas) {
+    oval(canvas, 100, 116, 112, 18, _golge);
+    cizgi(canvas, 100, 114, 100, 62, 6.5, _kahve);
+    cizgi(canvas, 100, 84, 82, 68, 4, _kahve);
+    cizgi(canvas, 100, 76, 118, 60, 4, _kahve);
+    daire(canvas, 100, 52, 25, Renkler.anaAcik);
+    daire(canvas, 80, 64, 17, Renkler.ana);
+    daire(canvas, 120, 60, 17, _yaprak);
+  }
+
+  /// Seviye 5-7: solunda küçük bir fidan olan büyük ağaç.
+  void _agac(Canvas canvas) {
+    oval(canvas, 100, 118, 136, 20, _golge);
+    // soldaki küçük fidan
+    cizgi(canvas, 46, 115, 46, 94, 3.5, Renkler.ana);
+    daire(canvas, 46, 88, 11, _yaprak);
+    // büyük ağaç
+    cizgi(canvas, 104, 116, 104, 54, 8.5, _kahve);
+    cizgi(canvas, 104, 82, 82, 64, 4.5, _kahve);
+    cizgi(canvas, 104, 74, 126, 56, 4.5, _kahve);
+    daire(canvas, 104, 44, 29, Renkler.ana);
+    daire(canvas, 78, 58, 22, Renkler.anaAcik);
+    daire(canvas, 130, 56, 22, Renkler.anaAcik);
+    daire(canvas, 104, 28, 19, _yaprak);
+  }
+
+  /// Seviye 8-10: üç ağaçlı koru, çiçekler ve iki kuş.
+  void _koru(Canvas canvas) {
+    oval(canvas, 100, 120, 156, 22, _golge);
+    // soldaki ağaç
+    cizgi(canvas, 42, 118, 42, 88, 4.5, _kahve);
+    daire(canvas, 42, 80, 15, Renkler.anaAcik);
+    daire(canvas, 33, 86, 10, _yaprak);
+    // sağdaki ağaç
+    cizgi(canvas, 158, 118, 158, 90, 4.5, _kahve);
+    daire(canvas, 158, 82, 14, Renkler.ana);
+    // ortadaki büyük ağaç
+    cizgi(canvas, 100, 118, 100, 54, 9.5, _kahve);
+    cizgi(canvas, 100, 84, 76, 64, 5, _kahve);
+    cizgi(canvas, 100, 76, 124, 58, 5, _kahve);
+    daire(canvas, 100, 44, 31, Renkler.anaKoyu);
+    daire(canvas, 72, 58, 23, Renkler.ana);
+    daire(canvas, 128, 56, 23, Renkler.ana);
+    daire(canvas, 100, 28, 20, Renkler.anaAcik);
+    daire(canvas, 82, 40, 15, _yaprak);
+    // çiçekler: sarı ve pembe küçük noktalar
+    const sari = Color(0xFFFDE68A);
+    const pembe = Color(0xFFFCA5A5);
+    daire(canvas, 76, 52, 3.2, sari);
+    daire(canvas, 116, 44, 3.2, sari);
+    daire(canvas, 98, 24, 3.2, pembe);
+    daire(canvas, 126, 60, 3.0, pembe);
+    // iki kuş: her biri iki küçük kavisten oluşan bir "m" harfi
+    final kuslar = Path()
+      ..moveTo(54, 26)
+      ..quadraticBezierTo(59, 21, 63, 26)
+      ..quadraticBezierTo(67, 21, 72, 26)
+      ..moveTo(134, 20)
+      ..quadraticBezierTo(138, 16, 141, 20)
+      ..quadraticBezierTo(144, 16, 148, 20);
+    canvas.drawPath(kuslar, kalem(Renkler.ana, 2));
+  }
+
+  /// Seviye değişmediyse yeniden çizmeye gerek yok.
   @override
   bool shouldRepaint(covariant _AgacCizici oldDelegate) =>
       oldDelegate.seviye != seviye;

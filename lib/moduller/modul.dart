@@ -3,15 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yesil_app/modeller/kayit.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 
-/// Uygulamanın üç değeri. Kategoriler sekmesindeki filtre buna bakar.
-enum Deger { kendine, dogaya, topluma }
+/// Uygulamanın üç değeri. Her modül bunlardan birine ait, Kategoriler
+/// sekmesindeki filtre de buna bakar.
+/// Bu bir enum: değerleri sabit ve sınırlı bir liste. Her değerin ekranda
+/// görünen adı var; ad, enum'un yapıcı metoduyla veriliyor.
+enum Deger {
+  kendine('Kendine'),
+  dogaya('Doğaya'),
+  topluma('Topluma');
 
-extension DegerAdi on Deger {
-  String get ad => switch (this) {
-        Deger.kendine => 'Kendine',
-        Deger.dogaya => 'Doğaya',
-        Deger.topluma => 'Topluma',
-      };
+  final String ad;
+  const Deger(this.ad);
 }
 
 /// Odak kartındaki tek bir sayı ve açıklaması.
@@ -21,7 +23,11 @@ class Ozet {
   const Ozet(this.deger, this.etiket);
 }
 
-/// Bütün modüllerin türediği soyut sınıf.
+/// Bütün modüllerin türediği soyut sınıf (abstract class).
+/// Soyut sınıftan doğrudan nesne oluşturulamaz, yalnız ondan türetilir.
+/// Gövdesi olmayan metotlar (sayfa(), ozet() gibi) her alt sınıfta mutlaka
+/// yazılmalı. Gövdesi olanlar (puan() gibi) isteğe göre ezilebilir.
+/// Örnek alt sınıf: KanModulu extends Modul (moduller/kan/kan_modulu.dart).
 ///
 /// Ana sayfa, Kategoriler ve + düğmesi modülleri tek bir listeden
 /// (tumModuller) okur ve hepsine bu ortak arayüzle ulaşır. Yeni bir modül

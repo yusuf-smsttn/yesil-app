@@ -64,11 +64,16 @@ final koyuTema = ThemeData(
 );
 
 /// Hesabım > Görünüm seçimi: 'sistem', 'acik' ya da 'koyu'.
-ThemeMode temaModu(String secim) => switch (secim) {
-      'acik' => ThemeMode.light,
-      'koyu' => ThemeMode.dark,
-      _ => ThemeMode.system,
-    };
+ThemeMode temaModu(String secim) {
+  switch (secim) {
+    case 'acik':
+      return ThemeMode.light;
+    case 'koyu':
+      return ThemeMode.dark;
+    default:
+      return ThemeMode.system; // telefonun ayarına göre
+  }
+}
 
 bool koyuMu(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
@@ -94,6 +99,8 @@ Color icKutuRengi(BuildContext context) => koyuMu(context)
 
 /// Koyu temada koyu renkli yazı ve ikonlar zor seçildiği için rengi açar.
 /// Zaten açık olan renkler (örneğin beyaz) olduğu gibi bırakılır.
+/// computeLuminance rengin parlaklığını 0 (siyah) ile 1 (beyaz) arasında
+/// verir. Color.lerp iki rengi karıştırır: burada %38 beyaz eklenir.
 Color okunurRenk(BuildContext context, Color renk) {
   if (!koyuMu(context) || renk.computeLuminance() > 0.45) return renk;
   return Color.lerp(renk, Colors.white, 0.38)!;

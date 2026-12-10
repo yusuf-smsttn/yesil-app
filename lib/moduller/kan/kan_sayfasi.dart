@@ -227,9 +227,13 @@ class _BilesenlerState extends State<_Bilesenler> {
   int _secili = 0;
 
   static const _bilesenler = [
-    ('Alyuvar', 'Vücuda oksijen taşır.'),
-    ('Trombosit', 'Kanamayı durdurur.'),
-    ('Plazma', 'Kanın sıvı kısmıdır, besin ve proteinleri taşır.'),
+    _Madde(Icons.bloodtype, 'Alyuvar', 'Vücuda oksijen taşır.'),
+    _Madde(Icons.bloodtype, 'Trombosit', 'Kanamayı durdurur.'),
+    _Madde(
+      Icons.bloodtype,
+      'Plazma',
+      'Kanın sıvı kısmıdır, besin ve proteinleri taşır.',
+    ),
   ];
 
   @override
@@ -245,7 +249,7 @@ class _BilesenlerState extends State<_Bilesenler> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: ChoiceChip(
-                      label: Text(_bilesenler[i].$1),
+                      label: Text(_bilesenler[i].baslik),
                       selected: _secili == i,
                       onSelected: (_) => setState(() => _secili = i),
                     ),
@@ -254,7 +258,7 @@ class _BilesenlerState extends State<_Bilesenler> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(_bilesenler[_secili].$2),
+          Text(_bilesenler[_secili].metin),
         ],
       ),
     );
@@ -265,13 +269,18 @@ class _BagisSonrasi extends StatelessWidget {
   const _BagisSonrasi();
 
   static const _maddeler = [
-    (Icons.local_drink, 'İlk 4 saat fazladan sıvı al.'),
-    (Icons.back_hand, 'Bağış yaptığın kolla aynı gün ağır kaldırma.'),
-    (Icons.fitness_center, '1 gün spora ara ver (Hacettepe).'),
-    (
+    _Madde(Icons.local_drink, '', 'İlk 4 saat fazladan sıvı al.'),
+    _Madde(
+      Icons.back_hand,
+      '',
+      'Bağış yaptığın kolla aynı gün ağır kaldırma.',
+    ),
+    _Madde(Icons.fitness_center, '', '1 gün spora ara ver (Hacettepe).'),
+    _Madde(
       Icons.autorenew,
+      '',
       'Plazma birkaç günde, alyuvarlar 4–8 haftada yenilenir '
-          '(Stanford Blood Center).'
+          '(Stanford Blood Center).',
     ),
   ];
 
@@ -285,9 +294,9 @@ class _BagisSonrasi extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  IkonDairesi(ikon: m.$1, renk: Renkler.kan, boyut: 34),
+                  IkonDairesi(ikon: m.ikon, renk: Renkler.kan, boyut: 34),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(m.$2)),
+                  Expanded(child: Text(m.metin)),
                 ],
               ),
             ),
@@ -295,4 +304,14 @@ class _BagisSonrasi extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ekrandaki küçük bilgi maddelerinden biri: ikon, başlık ve metin.
+/// Sabit (const) listelerde kullanılabilsin diye yapıcı metodu const.
+class _Madde {
+  final IconData ikon;
+  final String baslik;
+  final String metin;
+
+  const _Madde(this.ikon, this.baslik, this.metin);
 }

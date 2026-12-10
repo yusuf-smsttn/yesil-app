@@ -10,6 +10,9 @@ import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/yardimci.dart';
 
+/// Kan Bağışı modülü. Modul soyut sınıfından kalıtım alır (extends).
+/// @override yazan her satır, Modul'deki bir özelliği bu modüle göre
+/// dolduruyor. Diğer beş modül de aynı kalıpla yazıldı.
 class KanModulu extends Modul {
   const KanModulu();
 

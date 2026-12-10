@@ -41,8 +41,13 @@ class GonulluModulu extends Modul {
   @override
   int puan(Kayit kayit) => 5;
 
-  double toplamSaat(VeriDeposu v) =>
-      v.modulKayitlari(id).fold(0.0, (t, k) => t + k.miktar);
+  double toplamSaat(VeriDeposu v) {
+    var toplam = 0.0;
+    for (final k in v.modulKayitlari(id)) {
+      toplam += k.miktar;
+    }
+    return toplam;
+  }
 
   @override
   List<Ozet> ozet(VeriDeposu v) {

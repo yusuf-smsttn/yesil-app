@@ -85,11 +85,19 @@ List<Kayit> buAyinTeslimleri(VeriDeposu v) {
       .toList();
 }
 
-double buAyinCo2(VeriDeposu v) =>
-    buAyinTeslimleri(v).fold(0.0, (t, k) => t + kayitCo2(k));
+/// Verilen kayıtlardaki CO2 tasarrufunun toplamı (kg).
+double co2Toplami(List<Kayit> kayitlar) {
+  var toplam = 0.0;
+  for (final k in kayitlar) {
+    toplam += kayitCo2(k);
+  }
+  return toplam;
+}
+
+double buAyinCo2(VeriDeposu v) => co2Toplami(buAyinTeslimleri(v));
 
 double toplamCo2(VeriDeposu v) =>
-    v.modulKayitlari('geri_donusum').fold(0.0, (t, k) => t + kayitCo2(k));
+    co2Toplami(v.modulKayitlari('geri_donusum'));
 
 /// Bugün elle (QR'sız) girilen teslim sayısı.
 int bugunElleTeslim(VeriDeposu v) {

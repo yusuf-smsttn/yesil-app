@@ -54,8 +54,26 @@ class HesabimEkrani extends StatelessWidget {
     veri.kullaniciGuncelle({alan: tamSayi ? yeni.round() : yeni});
   }
 
+  /// Görünüm seçicideki üç düğmeden biri. kod Firestore'a yazılan değer:
+  /// 'sistem', 'acik' ya da 'koyu'.
+  Widget _temaDugmesi(String mevcut, String kod, String etiket, IconData ikon) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: _TemaSecenek(
+          etiket: etiket,
+          ikon: ikon,
+          secili: mevcut == kod,
+          onTap: () => veri.kullaniciGuncelle({'tema': kod}),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // ListenableBuilder: veri (VeriDeposu) her değiştiğinde bu kısım yeniden
+    // çizilir. Ekran StatelessWidget olduğu halde güncel kalmasının sebebi bu.
     return ListenableBuilder(
       listenable: veri,
       builder: (context, _) {
@@ -135,7 +153,7 @@ class HesabimEkrani extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   const EtiketRozeti(
-                                    metin: 'Aktif Üye',
+                                    metin: 'Aktif üye',
                                     renk: Renkler.ana,
                                   ),
                                 ],
@@ -170,7 +188,7 @@ class HesabimEkrani extends StatelessWidget {
                           children: [
                             Expanded(
                               child: SayiKutusu(
-                                deger: '$sigaraGun Gün',
+                                deger: '$sigaraGun gün',
                                 etiket: 'Sigarasız',
                                 renk: Renkler.ana,
                                 ortala: true,
@@ -183,7 +201,7 @@ class HesabimEkrani extends StatelessWidget {
                             Expanded(
                               child: SayiKutusu(
                                 deger: '$buAy',
-                                etiket: 'Aylık İyilik',
+                                etiket: 'Aylık iyilik',
                                 ortala: true,
                               ),
                             ),
@@ -207,29 +225,18 @@ class HesabimEkrani extends StatelessWidget {
               ),
 
               // ---------------------------------------- Görünüm seçici
-              const BolumBasligi('Görünüm Teması'),
+              const BolumBasligi('Görünüm teması'),
               Kart(
                 yariCap: 24,
                 padding: const EdgeInsets.all(10),
                 child: Row(
                   children: [
-                    for (final sec in const [
-                      ('sistem', 'Sistem', Icons.phone_android_rounded),
-                      ('acik', 'Aydınlık', Icons.wb_sunny_rounded),
-                      ('koyu', 'Karanlık', Icons.nightlight_round),
-                    ])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: _TemaSecenek(
-                            etiket: sec.$2,
-                            ikon: sec.$3,
-                            secili: k.tema == sec.$1,
-                            onTap: () =>
-                                veri.kullaniciGuncelle({'tema': sec.$1}),
-                          ),
-                        ),
-                      ),
+                    _temaDugmesi(k.tema, 'sistem', 'Sistem',
+                        Icons.phone_android_rounded),
+                    _temaDugmesi(k.tema, 'acik', 'Aydınlık',
+                        Icons.wb_sunny_rounded),
+                    _temaDugmesi(k.tema, 'koyu', 'Karanlık',
+                        Icons.nightlight_round),
                   ],
                 ),
               ),
@@ -239,15 +246,11 @@ class HesabimEkrani extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const IkonDairesi(
-                        ikon: Icons.wc_rounded,
-                        renk: Renkler.ana,
-                        boyut: 36,
-                      ),
-                      title: const Text('Cinsiyet'),
-                      subtitle: Text(k.cinsiyetAdi),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    _AyarSatiri(
+                      ikon: Icons.wc_rounded,
+                      renk: Renkler.ana,
+                      baslik: 'Cinsiyet',
+                      altYazi: k.cinsiyetAdi,
                       onTap: () => _secenekSec(
                         context,
                         baslik: 'Cinsiyet',
@@ -259,17 +262,11 @@ class HesabimEkrani extends StatelessWidget {
                         },
                       ),
                     ),
-                    ListTile(
-                      leading: const IkonDairesi(
-                        ikon: Icons.bloodtype_rounded,
-                        renk: Renkler.kan,
-                        boyut: 36,
-                      ),
-                      title: const Text('Kan grubu'),
-                      subtitle: Text(
-                        k.kanGrubu.isEmpty ? 'Belirtilmedi' : k.kanGrubu,
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    _AyarSatiri(
+                      ikon: Icons.bloodtype_rounded,
+                      renk: Renkler.kan,
+                      baslik: 'Kan grubu',
+                      altYazi: k.kanGrubu.isEmpty ? 'Belirtilmedi' : k.kanGrubu,
                       onTap: () => _secenekSec(
                         context,
                         baslik: 'Kan grubu',
@@ -280,15 +277,11 @@ class HesabimEkrani extends StatelessWidget {
                         },
                       ),
                     ),
-                    ListTile(
-                      leading: const IkonDairesi(
-                        ikon: Icons.center_focus_strong_rounded,
-                        renk: Renkler.saglik,
-                        boyut: 36,
-                      ),
-                      title: const Text('Ana sayfa odak modülü'),
-                      subtitle: Text(modulBul(k.odakModul).baslik),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    _AyarSatiri(
+                      ikon: Icons.center_focus_strong_rounded,
+                      renk: Renkler.saglik,
+                      baslik: 'Ana sayfa odak modülü',
+                      altYazi: modulBul(k.odakModul).baslik,
                       onTap: () => _secenekSec(
                         context,
                         baslik: 'Odak modül',
@@ -307,15 +300,11 @@ class HesabimEkrani extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const IkonDairesi(
-                        ikon: Icons.water_drop_rounded,
-                        renk: Renkler.geriDonusum,
-                        boyut: 36,
-                      ),
-                      title: const Text('Günlük su hedefi'),
-                      subtitle: Text('${k.suHedefiMl} ml'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    _AyarSatiri(
+                      ikon: Icons.water_drop_rounded,
+                      renk: Renkler.geriDonusum,
+                      baslik: 'Günlük su hedefi',
+                      altYazi: '${k.suHedefiMl} ml',
                       onTap: () => _sayiDegistir(
                         context,
                         baslik: 'Günlük su hedefi',
@@ -324,15 +313,11 @@ class HesabimEkrani extends StatelessWidget {
                         mevcut: k.suHedefiMl,
                       ),
                     ),
-                    ListTile(
-                      leading: const IkonDairesi(
-                        ikon: Icons.directions_walk_rounded,
-                        renk: Renkler.saglik,
-                        boyut: 36,
-                      ),
-                      title: const Text('Günlük adım hedefi'),
-                      subtitle: Text(sayiYaz(k.adimHedefi)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    _AyarSatiri(
+                      ikon: Icons.directions_walk_rounded,
+                      renk: Renkler.saglik,
+                      baslik: 'Günlük adım hedefi',
+                      altYazi: sayiYaz(k.adimHedefi),
                       onTap: () => _sayiDegistir(
                         context,
                         baslik: 'Günlük adım hedefi',
@@ -341,18 +326,12 @@ class HesabimEkrani extends StatelessWidget {
                         mevcut: k.adimHedefi,
                       ),
                     ),
-                    ListTile(
-                      leading: const IkonDairesi(
-                        ikon: Icons.straighten_rounded,
-                        renk: Renkler.esya,
-                        boyut: 36,
-                      ),
-                      title: const Text('Adım uzunluğu'),
-                      subtitle: Text(
-                        '${sayiYaz(k.adimUzunlugu, ondalik: 2)} m · 100 m '
-                        'yürüyüp adımını sayarak ölçebilirsin',
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    _AyarSatiri(
+                      ikon: Icons.straighten_rounded,
+                      renk: Renkler.esya,
+                      baslik: 'Adım uzunluğu',
+                      altYazi: '${sayiYaz(k.adimUzunlugu, ondalik: 2)} m · '
+                          '100 m yürüyüp adımını sayarak ölçebilirsin',
                       onTap: () => _sayiDegistir(
                         context,
                         baslik: 'Adım uzunluğu',
@@ -387,29 +366,21 @@ class HesabimEkrani extends StatelessWidget {
                         if (acik) bildirimServisi.izinIste();
                       },
                     ),
-                    ListTile(
-                      leading: const IkonDairesi(
-                        ikon: Icons.menu_book_rounded,
-                        renk: Renkler.gonullu,
-                        boyut: 36,
-                      ),
-                      title: const Text('Kaynaklarımız'),
-                      subtitle: const Text('Hesapların dayandığı kaynaklar'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    _AyarSatiri(
+                      ikon: Icons.menu_book_rounded,
+                      renk: Renkler.gonullu,
+                      baslik: 'Kaynaklarımız',
+                      altYazi: 'Hesapların dayandığı kaynaklar',
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const KaynaklarEkrani(),
                         ),
                       ),
                     ),
-                    ListTile(
-                      leading: const IkonDairesi(
-                        ikon: Icons.info_outline_rounded,
-                        renk: Renkler.ana,
-                        boyut: 36,
-                      ),
-                      title: const Text('Hakkında'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    _AyarSatiri(
+                      ikon: Icons.info_outline_rounded,
+                      renk: Renkler.ana,
+                      baslik: 'Hakkında',
                       onTap: () => showAboutDialog(
                         context: context,
                         applicationName: 'Yeşil Yaşam',
@@ -442,7 +413,7 @@ class HesabimEkrani extends StatelessWidget {
                 ),
               ),
 
-              const BolumBasligi('Gizlilik ve Veri Yönetimi'),
+              const BolumBasligi('Gizlilik ve veri yönetimi'),
               Kart(
                 yariCap: 24,
                 child: Column(
@@ -450,94 +421,36 @@ class HesabimEkrani extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            onPressed: () => _yasalMetinAc(
-                              context,
-                              baslik: 'KVKK Aydınlatma Metni',
-                              metin: _kvkkMetni,
-                            ),
-                            child: const Text(
-                              'KVKK Aydınlatma',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
+                        _metinDugmesi(
+                          context,
+                          yazi: 'KVKK aydınlatma',
+                          baslik: 'KVKK aydınlatma metni',
+                          metin: _kvkkMetni,
                         ),
                         const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            onPressed: () => _yasalMetinAc(
-                              context,
-                              baslik: 'Sağlık Verisi Açık Rıza',
-                              metin: _saglikRizaMetni,
-                            ),
-                            child: const Text(
-                              'Sağlık Verisi Rızası',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
+                        _metinDugmesi(
+                          context,
+                          yazi: 'Sağlık verisi rızası',
+                          baslik: 'Sağlık verisi açık rıza metni',
+                          metin: _saglikRizaMetni,
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: okunurRenk(context, Renkler.esya),
-                        side: BorderSide(
-                          color: Renkler.esya.withValues(alpha: 0.45),
-                        ),
-                        minimumSize: const Size.fromHeight(44),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
+                    _uyariDugmesi(
+                      yaziRengi: okunurRenk(context, Renkler.esya),
+                      cerceveRengi: Renkler.esya,
+                      ikon: Icons.restart_alt_rounded,
+                      yazi: 'Yalnızca aktivite verilerimi sıfırla',
                       onPressed: () => _verileriSifirlaSor(context),
-                      icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                      label: const Text(
-                        'Sadece Aktivite Verilerimi Sıfırla',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Renkler.kan,
-                        side: BorderSide(
-                          color: Renkler.kan.withValues(alpha: 0.45),
-                        ),
-                        minimumSize: const Size.fromHeight(44),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
+                    _uyariDugmesi(
+                      yaziRengi: Renkler.kan,
+                      cerceveRengi: Renkler.kan,
+                      ikon: Icons.delete_forever_rounded,
+                      yazi: 'Hesabımı kalıcı olarak sil',
                       onPressed: () => _hesabiSilSor(context),
-                      icon: const Icon(Icons.delete_forever_rounded, size: 18),
-                      label: const Text(
-                        'Hesabımı Kalıcı Olarak Sil',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -546,6 +459,56 @@ class HesabimEkrani extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// KVKK ve sağlık verisi metinlerini açan küçük düğme.
+  Widget _metinDugmesi(
+    BuildContext context, {
+    required String yazi,
+    required String baslik,
+    required String metin,
+  }) {
+    return Expanded(
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        onPressed: () => _yasalMetinAc(context, baslik: baslik, metin: metin),
+        child: Text(
+          yazi,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  /// Verileri sıfırlama ve hesabı silme düğmeleri: renkli çerçeveli, ekran
+  /// genişliğinde.
+  Widget _uyariDugmesi({
+    required Color yaziRengi,
+    required Color cerceveRengi,
+    required IconData ikon,
+    required String yazi,
+    required VoidCallback onPressed,
+  }) {
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: yaziRengi,
+        side: BorderSide(color: cerceveRengi.withValues(alpha: 0.45)),
+        minimumSize: const Size.fromHeight(44),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      onPressed: onPressed,
+      icon: Icon(ikon, size: 18),
+      label: Text(
+        yazi,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+      ),
     );
   }
 
@@ -593,21 +556,35 @@ class HesabimEkrani extends StatelessWidget {
       ),
     );
     if (onay != true || !context.mounted) return;
-    await veri.verileriSifirla();
-    if (!context.mounted) return;
+    veri.verileriSifirla();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Aktivite verilerin sıfırlandı.')),
     );
   }
 
+  /// Hesap silme: Firebase güvenlik için şifreyi yeniden ister. Şifre bu
+  /// pencerede alınır, AuthServisi.hesabiSil önce şifreyi doğrular.
   Future<void> _hesabiSilSor(BuildContext context) async {
+    final sifreKutusu = TextEditingController();
     final onay = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Hesabın kalıcı olarak silinsin mi?'),
-        content: const Text(
-          'Hesabın, profil bilgilerin ve tüm geçmiş kayıtların kalıcı olarak '
-          'silinir. Bu işlem geri alınamaz.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Hesabın, profil bilgilerin ve tüm geçmiş kayıtların kalıcı '
+              'olarak silinir. Bu işlem geri alınamaz. Onaylamak için '
+              'şifreni yaz.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: sifreKutusu,
+              obscureText: true,
+              decoration: alanStili('Şifre', Icons.lock_outline),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -617,14 +594,21 @@ class HesabimEkrani extends StatelessWidget {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Renkler.kan),
             onPressed: () => Navigator.of(c).pop(true),
-            child: const Text('Kalıcı Sil'),
+            child: const Text('Kalıcı olarak sil'),
           ),
         ],
       ),
     );
+    final sifre = sifreKutusu.text;
     if (onay != true || !context.mounted) return;
+    if (sifre.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Hesabı silmek için şifreni yaz.')),
+      );
+      return;
+    }
     try {
-      await AuthServisi().hesabiSil();
+      await AuthServisi().hesabiSil(sifre);
     } catch (hata) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -635,9 +619,9 @@ class HesabimEkrani extends StatelessWidget {
 }
 
 const _kvkkMetni =
-    '1. Veri Sorumlusu: Yeşil Yaşam, Mobil Uygulama Programlama dersi kapsamında '
+    '1. Veri sorumlusu: Yeşil Yaşam, Mobil Uygulama Programlama dersi kapsamında '
     'geliştirilen bireysel bir sürdürülebilirlik ve iyilik takip uygulamasıdır.\n\n'
-    '2. İşlenen Veriler: Ad, e-posta, cinsiyet, kan grubu, günlük hedefler ile '
+    '2. İşlenen veriler: Ad, e-posta, cinsiyet, kan grubu, günlük hedefler ile '
     'kendi girdiğiniz geri dönüşüm, kan bağışı, sigarasız gün, su/adım ve '
     'gönüllülük kayıtları yalnızca kendi hesabınıza özel olarak Cloud Firestore '
     'üzerinde saklanır.\n\n'
@@ -652,8 +636,38 @@ const _saglikRizaMetni =
     'Bu veriler yalnızca size özel iyileşme çizelgesi, kan bağışı uygunluk '
     'hatırlatıcısı ve aylık raporunuzu oluşturmak amacıyla saklanır; üçüncü '
     'taraflarla paylaşılmaz.\n\n'
-    'Tıbbi Uyarı: Uygulama tıbbi tanı veya tedavi yerine geçmez. Kan bağışı '
+    'Tıbbi uyarı: Uygulama tıbbi tanı veya tedavi yerine geçmez. Kan bağışı '
     'uygunluk kararını Kızılay hekimi verir.';
+
+/// Hesabım listesindeki bir satır: solda renkli ikon, başlık, alt yazı ve
+/// sağda ok. Aynı görünüm sekiz kez tekrar ettiği için tek widget'a alındı.
+/// altYazi isteğe bağlı (String?), verilmezse satırda yalnız başlık olur.
+class _AyarSatiri extends StatelessWidget {
+  final IconData ikon;
+  final Color renk;
+  final String baslik;
+  final String? altYazi;
+  final VoidCallback onTap;
+
+  const _AyarSatiri({
+    required this.ikon,
+    required this.renk,
+    required this.baslik,
+    this.altYazi,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: IkonDairesi(ikon: ikon, renk: renk, boyut: 36),
+      title: Text(baslik),
+      subtitle: altYazi == null ? null : Text(altYazi!),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
+  }
+}
 
 class _TemaSecenek extends StatelessWidget {
   final String etiket;

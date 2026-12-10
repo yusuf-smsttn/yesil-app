@@ -41,6 +41,8 @@ class Kayit {
         puan: yeniPuan,
       );
 
+  /// Firestore'a yazmak için nesneyi sözlüğe (Map) çevirir.
+  /// Firestore belgeleri "alan adı: değer" çiftlerinden oluşuyor.
   Map<String, dynamic> haritaya() => {
         'modul': modul,
         'tarih': Timestamp.fromDate(tarih),
@@ -53,6 +55,8 @@ class Kayit {
         'puan': puan,
       };
 
+  /// İsimli yapıcı: Firestore'dan gelen belgeden Kayit nesnesi oluşturur.
+  /// Alan boşsa ?? ile varsayılan değer verilir, böylece uygulama çökmez.
   factory Kayit.belgeden(DocumentSnapshot<Map<String, dynamic>> belge) {
     final d = belge.data() ?? <String, dynamic>{};
     final t = d['tarih'];

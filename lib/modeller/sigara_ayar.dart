@@ -61,6 +61,10 @@ class SigaraAyar {
     );
   }
 
+  // Aşağıdakiler getter: alan gibi okunur (ayar.birikenPara) ama her
+  // okunuşta yeniden hesaplanır. Bu yüzden gün geçtikçe sayılar kendiliğinden
+  // güncel kalır, Firestore'a ayrıca yazmaya gerek yok.
+
   /// Gün = bugün - serinin başladığı gün
   int get seriGun => max(0, gunFarki(seriBaslangici, DateTime.now()));
 

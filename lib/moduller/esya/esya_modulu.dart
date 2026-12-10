@@ -45,8 +45,13 @@ class EsyaModulu extends Modul {
   @override
   int puan(Kayit kayit) => 3 * kayit.miktar.toInt();
 
-  int toplamEsya(VeriDeposu v) =>
-      v.modulKayitlari(id).fold(0, (t, k) => t + k.miktar.toInt());
+  int toplamEsya(VeriDeposu v) {
+    var toplam = 0;
+    for (final k in v.modulKayitlari(id)) {
+      toplam += k.miktar.toInt();
+    }
+    return toplam;
+  }
 
   @override
   List<Ozet> ozet(VeriDeposu v) {

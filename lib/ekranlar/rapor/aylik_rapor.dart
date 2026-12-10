@@ -77,12 +77,16 @@ Future<Uint8List> aylikRaporOlustur(
   final kalin = await fontFromAssetBundle('assets/fonts/Roboto-Bold.ttf');
 
   // ----------------------------------------------------------- hesaplar
-  final ayinKayitlari = v.kayitlar.where((k) => ayniAy(k.tarih, ay)).toList()
-    ..sort((a, b) => a.tarih.compareTo(b.tarih));
-  final kayitPuani = ayinKayitlari.fold<int>(0, (t, k) => t + k.puan);
-  final geriDonusumCo2 = ayinKayitlari
-      .where((k) => k.modul == 'geri_donusum')
-      .fold<double>(0, (t, k) => t + kayitCo2(k));
+  // Bu ayın kayıtları, eskiden yeniye sıralı
+  final ayinKayitlari = v.kayitlar.where((k) => ayniAy(k.tarih, ay)).toList();
+  ayinKayitlari.sort((a, b) => a.tarih.compareTo(b.tarih));
+  var kayitPuani = 0;
+  for (final k in ayinKayitlari) {
+    kayitPuani += k.puan;
+  }
+  final geriDonusumCo2 = co2Toplami(
+    ayinKayitlari.where((k) => k.modul == 'geri_donusum').toList(),
+  );
 
   // Sağlıklı yaşam değerleri günlük belgelerde tutuluyor (2026-12-05 gibi).
   final anahtar = ayAnahtari(ay);
@@ -126,7 +130,7 @@ Future<Uint8List> aylikRaporOlustur(
       ),
       build: (c) => [
         pw.Text(
-          'Aylık Rapor',
+          'Aylık rapor',
           style: pw.TextStyle(
             fontSize: 24,
             fontWeight: pw.FontWeight.bold,

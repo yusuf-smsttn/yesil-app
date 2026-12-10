@@ -113,7 +113,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Hoş Geldin',
+                                  'Hoş geldin',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 24,

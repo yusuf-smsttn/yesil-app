@@ -115,7 +115,7 @@ class AnaSayfa extends StatelessWidget {
 
               // ----------------------------------------------- son kayıtlar
               BolumBasligi(
-                'Son İyilik Kayıtların',
+                'Son iyilik kayıtların',
                 sag: TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -123,7 +123,7 @@ class AnaSayfa extends StatelessWidget {
                     ),
                   ),
                   child: const Text(
-                    'Tümünü Gör',
+                    'Tümünü gör',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -172,6 +172,7 @@ class _AyOzetiKarti extends StatefulWidget {
 }
 
 class _AyOzetiKartiState extends State<_AyOzetiKarti> {
+  // Karta dokununca dağılım açılıp kapanır: setState ile _acik tersine döner.
   bool _acik = false;
 
   @override
@@ -523,7 +524,7 @@ class _HizliSuCubugu extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      'Günlük Su',
+                      'Günlük su',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,

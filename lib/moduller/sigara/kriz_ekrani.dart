@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
+import 'package:yesil_app/widgetlar/cizim.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
 import 'package:yesil_app/yardimci.dart';
 
@@ -25,12 +26,16 @@ class _KrizEkraniState extends State<KrizEkrani> {
   bool _bitti = false;
   int _seciliAdim = 0;
 
+  // Timer.periodic: verilen fonksiyonu her saniye bir kez çağırır.
+  // Her çağrıda setState ile _gecen 1 artar, ekrandaki sayaç ve nefes
+  // evresi buna göre yeniden çizilir.
   @override
   void initState() {
     super.initState();
     _zamanlayici = Timer.periodic(const Duration(seconds: 1), (_) => _tik());
   }
 
+  // Ekran kapanınca zamanlayıcı durdurulmalı, yoksa arka planda çalışır.
   @override
   void dispose() {
     _zamanlayici?.cancel();
@@ -51,35 +56,38 @@ class _KrizEkraniState extends State<KrizEkrani> {
   /// 12 saniyelik döngü: 0-4 nefes al, 4-8 tut, 8-12 ver.
   int get _evre => (_gecen % 12) ~/ 4;
 
-  String get _evreBaslik => switch (_evre) {
-        0 => 'Derin Nefes Al',
-        1 => 'Nefesini Tut',
-        _ => 'Yavaşça Ver',
-      };
+  String get _evreBaslik {
+    if (_evre == 0) return 'Derin nefes al';
+    if (_evre == 1) return 'Nefesini tut';
+    return 'Yavaşça ver';
+  }
 
-  String get _evreAlt => switch (_evre) {
-        0 => 'Diyaframın aşağı iner, akciğerlerin temiz oksijenle dolar (4 sn)',
-        1 => 'Omuzlarını gevşet ve sakinliği hisset (4 sn)',
-        _ => 'Tüm gerginliği nefesinle birlikte dışarı bırak (4 sn)',
-      };
+  String get _evreAlt {
+    if (_evre == 0) {
+      return 'Diyaframın aşağı iner, akciğerlerin temiz oksijenle dolar (4 sn)';
+    }
+    if (_evre == 1) return 'Omuzlarını gevşet ve sakinliği hisset (4 sn)';
+    return 'Tüm gerginliği nefesinle birlikte dışarı bırak (4 sn)';
+  }
 
-  List<(IconData, String, String)> get _adimlar {
+  /// Ekrandaki 3 öneri kartı. Üçüncüsü kullanıcının birikimine göre değişir.
+  List<_Oneri> get _adimlar {
     final hedef = veri.sigara?.hedefAdi ?? '';
     final para = paraYaz(veri.sigara?.birikenPara ?? 0);
     return [
-      (
+      const _Oneri(
         Icons.water_drop_rounded,
-        'Su İç',
+        'Su iç',
         'Büyük bir bardak soğuk su iç: el-ağız alışkanlığını meşgul eder ve '
             'istek dalgasını hızla sakinleştirir.',
       ),
-      (
+      const _Oneri(
         Icons.timer_rounded,
-        '3 Dk Kuralı',
+        '3 dakika kuralı',
         'İçme isteği dalga gibi yükselir ve 3-5 dakika içinde kendiliğinden '
             'düşer. Sadece bu sayacın bitmesini bekle.',
       ),
-      (
+      _Oneri(
         Icons.flag_rounded,
         'Hedefin',
         hedef.isEmpty
@@ -102,7 +110,7 @@ class _KrizEkraniState extends State<KrizEkrani> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nefes & İstek Yönetimi'),
+        title: const Text('Nefes ve istek yönetimi'),
       ),
       body: SafeArea(
         child: ListView(
@@ -143,7 +151,7 @@ class _KrizEkraniState extends State<KrizEkrani> {
                         minimumSize: const Size.fromHeight(48),
                       ),
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Yolculuğuma Devam Et'),
+                      child: const Text('Yolculuğuma devam et'),
                     ),
                   ],
                 ),
@@ -256,7 +264,7 @@ class _KrizEkraniState extends State<KrizEkrani> {
                         child: Column(
                           children: [
                             Icon(
-                              adimlar[i].$1,
+                              adimlar[i].ikon,
                               size: 20,
                               color: _seciliAdim == i
                                   ? Colors.white
@@ -264,7 +272,7 @@ class _KrizEkraniState extends State<KrizEkrani> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              adimlar[i].$2,
+                              adimlar[i].baslik,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 11,
@@ -287,7 +295,7 @@ class _KrizEkraniState extends State<KrizEkrani> {
                     : Renkler.adacayiPastel,
                 kenarlik: Renkler.adacayi.withValues(alpha: 0.45),
                 child: Text(
-                  adimlar[_seciliAdim].$3,
+                  adimlar[_seciliAdim].metin,
                   style: const TextStyle(fontSize: 13, height: 1.45),
                 ),
               ),
@@ -311,7 +319,19 @@ class _KrizEkraniState extends State<KrizEkrani> {
   }
 }
 
-/// Akciğer ve diyafram vektör çizimi.
+/// Öneri kartı: ikon, kısa başlık ve açıklama.
+class _Oneri {
+  final IconData ikon;
+  final String baslik;
+  final String metin;
+
+  const _Oneri(this.ikon, this.baslik, this.metin);
+}
+
+/// Akciğer ve diyafram çizimi. 120 x 110'luk alana göre yazıldı.
+/// dolu true iken (nefes alırken ve tutarken) akciğerlerin içi biraz daha
+/// koyu boyanır ve diyafram düzleşir. Büyüyüp küçülme animasyonunu
+/// çizim değil, dışındaki AnimatedScale yapıyor.
 class _AkcigerCizici extends CustomPainter {
   final Color renk;
   final bool dolu;
@@ -320,23 +340,10 @@ class _AkcigerCizici extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / 120;
-    final sy = size.height / 110;
     canvas.save();
-    canvas.scale(sx, sy);
+    canvas.scale(size.width / 120, size.height / 110);
 
-    final cizgi = Paint()
-      ..color = renk
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.8
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final dolgu = Paint()
-      ..color = renk.withValues(alpha: dolu ? 0.24 : 0.14)
-      ..style = PaintingStyle.fill;
-
-    // Soluk borusu ve bronşlar
+    // Soluk borusu ve iki bronş
     final boru = Path()
       ..moveTo(60, 10)
       ..lineTo(60, 38)
@@ -344,40 +351,36 @@ class _AkcigerCizici extends CustomPainter {
       ..lineTo(48, 48)
       ..moveTo(60, 38)
       ..lineTo(72, 48);
-    canvas.drawPath(boru, cizgi..strokeWidth = 4.4);
+    canvas.drawPath(boru, kalem(renk, 4.4, yumusakKose: true));
 
-    // Sol akciğer
+    // İki akciğer: önce içi yarı saydam boyanır, sonra kenarı çizilir.
+    final ic = Paint()..color = renk.withValues(alpha: dolu ? 0.24 : 0.14);
+    final kenar = kalem(renk, 3.5, yumusakKose: true);
+
     final sol = Path()
       ..moveTo(54, 34)
       ..cubicTo(38, 34, 22, 48, 20, 72)
       ..cubicTo(19, 84, 26, 90, 38, 88)
       ..cubicTo(47, 86, 54, 81, 54, 72)
       ..close();
-    canvas.drawPath(sol, dolgu);
-    canvas.drawPath(sol, cizgi..strokeWidth = 3.5);
+    canvas.drawPath(sol, ic);
+    canvas.drawPath(sol, kenar);
 
-    // Sağ akciğer
+    // Sağ akciğer, sol akciğerin x = 60 çizgisine göre aynadaki görüntüsü.
     final sag = Path()
       ..moveTo(66, 34)
       ..cubicTo(82, 34, 98, 48, 100, 72)
       ..cubicTo(101, 84, 94, 90, 82, 88)
       ..cubicTo(73, 86, 66, 81, 66, 72)
       ..close();
-    canvas.drawPath(sag, dolgu);
-    canvas.drawPath(sag, cizgi..strokeWidth = 3.5);
+    canvas.drawPath(sag, ic);
+    canvas.drawPath(sag, kenar);
 
-    // Diyafram eğrisi (nefes alınca düzleşir)
+    // Diyafram: nefes alınca ortası aşağı iner, yani eğri düzleşir.
     final diyafram = Path()
       ..moveTo(22, 96)
       ..quadraticBezierTo(60, dolu ? 92 : 84, 98, 96);
-    canvas.drawPath(
-      diyafram,
-      Paint()
-        ..color = Renkler.esya
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
-        ..strokeCap = StrokeCap.round,
-    );
+    canvas.drawPath(diyafram, kalem(Renkler.esya, 3.5));
 
     canvas.restore();
   }

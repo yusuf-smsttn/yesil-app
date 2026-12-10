@@ -11,6 +11,9 @@ class AuthServisi {
   /// Şu an giriş yapmış kullanıcı. Giriş yoksa null.
   User? get kullanici => _auth.currentUser;
 
+  /// Firebase'e e-posta ve şifreyle giriş. Hata olursa (yanlış şifre gibi)
+  /// FirebaseAuthException fırlar; ekran bunu try/catch ile yakalayıp
+  /// hataMesaji ile Türkçe gösterir.
   Future<void> girisYap(String eposta, String sifre) async {
     await _auth.signInWithEmailAndPassword(
       email: eposta.trim(),
@@ -40,10 +43,18 @@ class AuthServisi {
 
   Future<void> cikisYap() => _auth.signOut();
 
-  /// Kullanıcının Firestore verilerini ve Firebase Auth hesabını kalıcı siler.
-  Future<void> hesabiSil() async {
+  /// Hesabı ve bütün verileri kalıcı olarak siler.
+  /// Firebase, hesap silmeden önce şifrenin yeniden girilmesini isteyebilir.
+  /// Bu yüzden önce şifre doğrulanır; şifre yanlışsa hata fırlar ve hiçbir
+  /// şey silinmez. Sıra önemli: önce veriler, en son giriş hesabı.
+  Future<void> hesabiSil(String sifre) async {
     final mevcut = _auth.currentUser;
-    if (mevcut == null) return;
+    if (mevcut == null || mevcut.email == null) return;
+    final kimlik = EmailAuthProvider.credential(
+      email: mevcut.email!,
+      password: sifre,
+    );
+    await mevcut.reauthenticateWithCredential(kimlik);
     await veri.kullaniciBelgesiniSil();
     await mevcut.delete();
   }
@@ -81,6 +92,8 @@ class AuthServisi {
         case 'requires-recent-login':
           return 'Güvenlik için çıkış yapıp tekrar giriş yaptıktan sonra '
               'hesabını silebilirsin.';
+        case 'missing-password':
+          return 'Şifreni yaz.';
       }
     }
     return 'Bir hata oluştu. Tekrar dene.';

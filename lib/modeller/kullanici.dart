@@ -57,15 +57,28 @@ class Kullanici {
   /// Yıllık bağış sınırı: erkekte 4, kadında 3 (Hacettepe).
   int get yillikKanSiniri => cinsiyet == 'erkek' ? 4 : 3;
 
-  String get temaAdi => switch (tema) {
-        'acik' => 'Açık',
-        'koyu' => 'Koyu',
-        _ => 'Telefona göre',
-      };
+  /// Hesabım'da gösterilen görünüm adı.
+  String get temaAdi {
+    switch (tema) {
+      case 'acik':
+        return 'Açık';
+      case 'koyu':
+        return 'Koyu';
+      default:
+        return 'Telefona göre';
+    }
+  }
 
-  String get cinsiyetAdi => switch (cinsiyet) {
-        'kadin' => 'Kadın',
-        'erkek' => 'Erkek',
-        _ => 'Belirtilmedi',
-      };
+  /// Hesabım'da gösterilen cinsiyet. Firestore'da 'kadin', 'erkek' ya da
+  /// boş metin olarak duruyor.
+  String get cinsiyetAdi {
+    switch (cinsiyet) {
+      case 'kadin':
+        return 'Kadın';
+      case 'erkek':
+        return 'Erkek';
+      default:
+        return 'Belirtilmedi';
+    }
+  }
 }

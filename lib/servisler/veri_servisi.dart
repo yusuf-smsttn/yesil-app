@@ -15,6 +15,11 @@ import 'package:yesil_app/yardimci.dart';
 /// değişince notifyListeners çağrılır ve ekranlar kendiliğinden yenilenir.
 /// Yazma işlemleri beklenmez: Firestore önce telefondaki önbelleğe yazar,
 /// internet gelince sunucuya gönderir. Böylece çevrimdışı da kayıt eklenebilir.
+///
+/// Derste setState küçük projeler için anlatıldı, büyük projede provider
+/// önerildi. ChangeNotifier, provider paketinin de kullandığı Flutter sınıfı.
+/// Burada paket eklemeden doğrudan kullanılıyor: veri değişince
+/// notifyListeners() çağrılıyor, onu dinleyen bütün ekranlar yenileniyor.
 class VeriDeposu extends ChangeNotifier {
   String? _uid;
   final List<StreamSubscription<Object?>> _abonelikler = [];
@@ -43,6 +48,9 @@ class VeriDeposu extends ChangeNotifier {
       _kullaniciBelgesi.collection('gunluk');
 
   /// Giriş yapılınca çağrılır, dört kaynağı dinlemeye başlar.
+  /// snapshots().listen(...): Firestore'daki belge ya da koleksiyon her
+  /// değiştiğinde süslü parantezin içi yeniden çalışır. Gelen veri model
+  /// nesnesine (Kullanici, Kayit...) çevrilip bu sınıfın alanlarına yazılır.
   void baslat(String uid) {
     if (_uid == uid) return;
     durdur();
@@ -70,9 +78,11 @@ class VeriDeposu extends ChangeNotifier {
     }));
 
     _abonelikler.add(_gunlukKoleksiyonu.snapshots().listen((sorgu) {
-      gunlukler = {
-        for (final b in sorgu.docs) b.id: Gunluk.haritadan(b.data()),
-      };
+      final yeni = <String, Gunluk>{};
+      for (final b in sorgu.docs) {
+        yeni[b.id] = Gunluk.haritadan(b.data()); // anahtar: '2026-12-10'
+      }
+      gunlukler = yeni;
       notifyListeners();
     }));
   }
@@ -105,6 +115,9 @@ class VeriDeposu extends ChangeNotifier {
 
   // ---------------------------------------------------------------- yazma
 
+  /// Bütün yazmalar buradan geçer. Firestore işlemi bir Future döndürür ama
+  /// burada beklenmez (await yok): Firestore önce telefondaki önbelleğe yazar,
+  /// ekran hemen güncellenir. Hata olursa yalnızca konsola yazılır.
   void _yaz(Future<Object?> islem) {
     islem.then<void>(
       (_) {},
@@ -140,26 +153,39 @@ class VeriDeposu extends ChangeNotifier {
         .set(alanlar, SetOptions(merge: true)));
   }
 
-  /// Kullanıcının kimlik ve hedeflerini korur; tüm kayıt, günlük ve sigara
-  /// verilerini siler.
-  Future<void> verileriSifirla() async {
-    if (_uid == null) return;
-    final kayitSorgu = await _kayitKoleksiyonu.get();
-    for (final b in kayitSorgu.docs) {
-      await b.reference.delete();
+  // ------------------------------------------------------------ silme
+
+  /// Silinecek belgeleri tek bir "toplu yazma"da (batch) toplar: kayıtlar,
+  /// günlük değerler ve sigara ayarı. Bellekteki listeler zaten Firestore'un
+  /// kopyası olduğu için önce okuma yapmaya gerek yok.
+  WriteBatch _silmeListesi() {
+    final toplu = _db.batch();
+    for (final k in kayitlar) {
+      toplu.delete(_kayitKoleksiyonu.doc(k.id));
     }
-    final gunlukSorgu = await _gunlukKoleksiyonu.get();
-    for (final b in gunlukSorgu.docs) {
-      await b.reference.delete();
+    for (final gun in gunlukler.keys) {
+      toplu.delete(_gunlukKoleksiyonu.doc(gun));
     }
-    await _sigaraBelgesi.delete();
+    toplu.delete(_sigaraBelgesi);
+    return toplu;
   }
 
-  /// Hesap silinirken kullanicilar/{uid} belgesini de kaldırır.
+  /// Hesabım > Verileri sıfırla. Profil ve hedefler kalır, aktivite verileri
+  /// silinir. Diğer yazmalar gibi beklenmez: önce telefondan silinir, internet
+  /// gelince sunucuya gider. Bu yüzden internetsiz de takılmaz.
+  void verileriSifirla() {
+    if (_uid == null) return;
+    _yaz(_silmeListesi().commit());
+  }
+
+  /// Hesap silinirken çağrılır: aktivite verileriyle birlikte kullanıcı
+  /// belgesini de siler. Burada sunucunun onayı beklenir (await), çünkü hesap
+  /// silindikten sonra güvenlik kuralları bu belgelere dokunmaya izin vermez.
   Future<void> kullaniciBelgesiniSil() async {
     if (_uid == null) return;
-    await verileriSifirla();
-    await _kullaniciBelgesi.delete();
+    final toplu = _silmeListesi();
+    toplu.delete(_kullaniciBelgesi);
+    await toplu.commit();
   }
 }
 

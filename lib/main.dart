@@ -9,6 +9,8 @@ import 'ekranlar/giris/giris.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'tema.dart';
 
+// Uygulamanın başladığı yer. async: içinde await ile beklenen işler var
+// (Firebase'in açılması gibi). Future<void>: bitince geriye değer dönmüyor.
 Future<void> main() async {
   // Firebase'i başlatmadan önce Flutter motorunun hazır olması gerekiyor.
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +25,8 @@ Future<void> main() async {
   runApp(const YesilApp());
 }
 
+/// Uygulamanın kökü. StatelessWidget: kendi içinde değişen bir durumu yok.
+/// Temanın değişmesini dışarıdaki veri.tema değeri sağlıyor.
 class YesilApp extends StatelessWidget {
   const YesilApp({super.key});
 
@@ -51,6 +55,9 @@ class OturumKapisi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // StreamBuilder: Firebase'den gelen "giriş durumu" akışını dinler.
+    // Akışa yeni değer geldikçe builder yeniden çalışır. User? soru işaretli
+    // çünkü giriş yoksa değer null.
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
