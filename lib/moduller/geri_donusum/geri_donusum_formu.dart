@@ -70,8 +70,12 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
     );
     veri.kayitEkle(kayit.puanIle(puanAlir ? modul.puan(kayit) : 0));
 
+    final mesaj = puanAlir
+        ? tur.etkiMetni(kayit.miktar)
+        : '${tur.etkiMetni(kayit.miktar)} · Günlük 5 elle giriş puan sınırına '
+            'ulaşıldı, kayıt yine de eklendi.';
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(tur.etkiMetni(kayit.miktar))),
+      SnackBar(content: Text(mesaj)),
     );
     Navigator.of(context).pop();
   }
@@ -166,8 +170,8 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
               if (miktar > 0)
                 Text(
                   tur.etkiMetni(miktar),
-                  style: const TextStyle(
-                    color: Renkler.geriDonusum,
+                  style: TextStyle(
+                    color: okunurRenk(context, Renkler.geriDonusum),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

@@ -102,7 +102,11 @@ class _IlkKurulumEkraniState extends State<IlkKurulumEkrani> {
               children: [
                 for (final m in tumModuller)
                   ChoiceChip(
-                    avatar: Icon(m.ikon, size: 18, color: m.renk),
+                    avatar: Icon(
+                      m.ikon,
+                      size: 18,
+                      color: okunurRenk(context, m.renk),
+                    ),
                     label: Text(m.baslik),
                     selected: _odak == m.id,
                     onSelected: (_) => setState(() => _odak = m.id),

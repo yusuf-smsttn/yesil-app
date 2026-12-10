@@ -55,10 +55,21 @@ String sureYaz(Duration sure) {
   return '${sure.inMinutes} dakika';
 }
 
-Future<void> baglantiAc(String adres) async {
-  await launchUrl(Uri.parse(adres), mode: LaunchMode.externalApplication);
+Future<bool> baglantiAc(String adres) async {
+  try {
+    return await launchUrl(
+      Uri.parse(adres),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    return false;
+  }
 }
 
-Future<void> telefonAc(String numara) async {
-  await launchUrl(Uri(scheme: 'tel', path: numara));
+Future<bool> telefonAc(String numara) async {
+  try {
+    return await launchUrl(Uri(scheme: 'tel', path: numara));
+  } catch (_) {
+    return false;
+  }
 }

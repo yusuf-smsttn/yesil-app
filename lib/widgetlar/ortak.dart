@@ -55,7 +55,7 @@ class BolumBasligi extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
-          if (sag != null) sag!,
+          ?sag,
         ],
       ),
     );
@@ -79,7 +79,9 @@ class SayiKutusu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final renk = this.renk ?? Theme.of(context).colorScheme.onSurface;
+    final renk = this.renk == null
+        ? Theme.of(context).colorScheme.onSurface
+        : okunurRenk(context, this.renk!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -145,10 +147,7 @@ class IkonDairesi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Koyu temada koyu renkli ikonlar zor seçildiği için renk biraz açılır.
-    final renk = koyuMu(context)
-        ? Color.lerp(this.renk, Colors.white, 0.35)!
-        : this.renk;
+    final renk = okunurRenk(context, this.renk);
     return Container(
       width: boyut,
       height: boyut,

@@ -55,6 +55,13 @@ Color kartRengi(BuildContext context) => koyuMu(context)
     ? Theme.of(context).colorScheme.surfaceContainerHigh
     : Colors.white;
 
+/// Koyu temada koyu renkli yazı ve ikonlar zor seçildiği için rengi açar.
+/// Zaten açık olan renkler (örneğin beyaz) olduğu gibi bırakılır.
+Color okunurRenk(BuildContext context, Color renk) {
+  if (!koyuMu(context) || renk.computeLuminance() > 0.45) return renk;
+  return Color.lerp(renk, Colors.white, 0.35)!;
+}
+
 /// Formlardaki metin kutularının ortak görünümü.
 /// Dolgu rengi yarı saydam olduğu için açık ve koyu temada aynı kod çalışır.
 InputDecoration alanStili(String etiket, IconData ikon) {

@@ -38,6 +38,7 @@ class _KategorilerEkraniState extends State<KategorilerEkrani> {
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
+              runSpacing: 4,
               children: [
                 ChoiceChip(
                   label: const Text('Tümü'),

@@ -19,6 +19,7 @@ class _KayitEkraniState extends State<KayitEkrani> {
   final _auth = AuthServisi();
 
   bool _yukleniyor = false;
+  bool _sifreGizli = true;
 
   @override
   void dispose() {
@@ -81,8 +82,16 @@ class _KayitEkraniState extends State<KayitEkrani> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _sifre,
-                  obscureText: true,
-                  decoration: alanStili('Şifre', Icons.lock_outline),
+                  obscureText: _sifreGizli,
+                  decoration: alanStili('Şifre', Icons.lock_outline).copyWith(
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _sifreGizli ? Icons.visibility_off : Icons.visibility,
+                      ),
+                      onPressed: () =>
+                          setState(() => _sifreGizli = !_sifreGizli),
+                    ),
+                  ),
                   validator: (deger) => (deger == null || deger.length < 6)
                       ? 'Şifre en az 6 karakter olmalı.'
                       : null,
@@ -90,7 +99,7 @@ class _KayitEkraniState extends State<KayitEkrani> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _sifreTekrar,
-                  obscureText: true,
+                  obscureText: _sifreGizli,
                   decoration: alanStili('Şifre (tekrar)', Icons.lock_outline),
                   validator: (deger) =>
                       deger != _sifre.text ? 'Şifreler aynı değil.' : null,

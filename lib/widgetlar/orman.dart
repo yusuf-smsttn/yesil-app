@@ -53,8 +53,15 @@ class OrmanKarti extends StatelessWidget {
 /// Seviyeye göre ağaç çizimi. Her iki seviye bir çizimi paylaşır.
 class AgacCizimi extends StatelessWidget {
   final int seviye;
+  final Color? zeminRengi;
+  final Color? ikonRengi;
 
-  const AgacCizimi({super.key, required this.seviye});
+  const AgacCizimi({
+    super.key,
+    required this.seviye,
+    this.zeminRengi,
+    this.ikonRengi,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +86,7 @@ class AgacCizimi extends StatelessWidget {
       height: 150,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: 0.1),
+        color: zeminRengi ?? Colors.white.withValues(alpha: 0.1),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -88,7 +95,7 @@ class AgacCizimi extends StatelessWidget {
             Icon(
               ikon,
               size: adet == 2 ? boyut * 0.7 : boyut,
-              color: Renkler.adacayi,
+              color: ikonRengi ?? Renkler.adacayi,
             ),
         ],
       ),

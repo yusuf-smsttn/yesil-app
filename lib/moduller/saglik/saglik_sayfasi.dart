@@ -87,7 +87,9 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
                             width: 110,
                             height: 110,
                             child: CircularProgressIndicator(
-                              value: (b.adim / adimHedefi).clamp(0.0, 1.0),
+                              value: adimHedefi <= 0
+                                  ? 0.0
+                                  : (b.adim / adimHedefi).clamp(0.0, 1.0),
                               strokeWidth: 10,
                               color: Colors.white,
                               backgroundColor:
@@ -186,7 +188,7 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
                     ),
                     const SizedBox(height: 10),
                     IlerlemeCubugu(
-                      deger: b.suMl / suHedefi,
+                      deger: suHedefi <= 0 ? 0.0 : b.suMl / suHedefi,
                       renk: Renkler.geriDonusum,
                     ),
                   ],

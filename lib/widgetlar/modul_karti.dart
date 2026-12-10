@@ -28,7 +28,7 @@ class ModulKarti extends StatelessWidget {
                 modul.deger.ad,
                 style: TextStyle(
                   fontSize: 11,
-                  color: modul.renk,
+                  color: okunurRenk(context, modul.renk),
                   fontWeight: FontWeight.w600,
                 ),
               ),

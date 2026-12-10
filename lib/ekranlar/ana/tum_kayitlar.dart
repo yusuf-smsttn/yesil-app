@@ -17,7 +17,12 @@ class TumKayitlarEkrani extends StatelessWidget {
           title: const Text('Bütün kayıtlar'),
         ),
         body: veri.kayitlar.isEmpty
-            ? const BosDurum(ikon: Icons.list_alt, metin: 'Henüz kayıt yok.')
+            ? const Center(
+                child: BosDurum(
+                  ikon: Icons.list_alt,
+                  metin: 'Henüz kayıt yok.',
+                ),
+              )
             : ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [

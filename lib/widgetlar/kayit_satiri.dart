@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yesil_app/modeller/kayit.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
+import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
 import 'package:yesil_app/yardimci.dart';
 
@@ -19,7 +20,25 @@ class KayitSatiri extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: IkonDairesi(ikon: modul.ikon, renk: modul.renk),
-      title: Text(modul.kayitAciklamasi(kayit)),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              modul.kayitAciklamasi(kayit),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (kayit.qrIle) ...[
+            const SizedBox(width: 6),
+            Icon(
+              Icons.verified,
+              size: 16,
+              color: okunurRenk(context, Renkler.geriDonusum),
+            ),
+          ],
+        ],
+      ),
       subtitle: Text(
         kayit.not.isEmpty
             ? tarihYaz(kayit.tarih)

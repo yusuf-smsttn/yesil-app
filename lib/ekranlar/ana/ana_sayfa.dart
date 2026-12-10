@@ -59,11 +59,20 @@ class AnaSayfa extends StatelessWidget {
                     ),
                   ),
                   Tooltip(
-                    message: seviye.ad,
+                    message: 'Seviye ${seviye.no} · ${seviye.ad}',
                     child: SizedBox(
                       width: 56,
                       height: 56,
-                      child: FittedBox(child: AgacCizimi(seviye: seviye.no)),
+                      child: FittedBox(
+                        child: AgacCizimi(
+                          seviye: seviye.no,
+                          zeminRengi: Theme.of(context)
+                              .colorScheme
+                              .primary
+                              .withValues(alpha: 0.12),
+                          ikonRengi: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ],

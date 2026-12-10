@@ -63,6 +63,7 @@ class SaglikModulu extends Modul {
   @override
   double hedefIlerleme(VeriDeposu v) {
     final hedef = v.kullanici?.adimHedefi ?? 8000;
+    if (hedef <= 0) return 0;
     return (v.bugun.adim / hedef).clamp(0.0, 1.0);
   }
 

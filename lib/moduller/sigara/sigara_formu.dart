@@ -126,7 +126,8 @@ class _SigaraFormuState extends State<SigaraFormu> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _paketFiyati,
-                keyboardType: TextInputType.number,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: alanStili('Paket fiyatı (TL)', Icons.payments),
                 validator: _pozitifSayi,
               ),
@@ -150,8 +151,18 @@ class _SigaraFormuState extends State<SigaraFormu> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _hedefTutari,
-                keyboardType: TextInputType.number,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: alanStili('Hedefin tutarı (TL)', Icons.savings),
+                validator: (metin) {
+                  final yazi = metin?.trim() ?? '';
+                  if (yazi.isEmpty) return null;
+                  final s = sayiOku(yazi);
+                  if (s == null || s <= 0) {
+                    return 'Sıfırdan büyük bir tutar yaz ya da boş bırak.';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 24),
               FilledButton(
