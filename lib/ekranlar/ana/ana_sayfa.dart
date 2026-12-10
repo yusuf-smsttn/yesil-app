@@ -41,7 +41,7 @@ class AnaSayfa extends StatelessWidget {
                       children: [
                         Text(
                           gunVeTarih(DateTime.now()),
-                          style: const TextStyle(color: Colors.black54),
+                          style: TextStyle(color: solukRenk(context)),
                         ),
                         Text(
                           (k?.ad ?? '').isEmpty
@@ -51,7 +51,7 @@ class AnaSayfa extends StatelessWidget {
                               .textTheme
                               .headlineSmall
                               ?.copyWith(
-                                color: Renkler.ana,
+                                color: Theme.of(context).colorScheme.primary,
                                 fontWeight: FontWeight.bold,
                               ),
                         ),

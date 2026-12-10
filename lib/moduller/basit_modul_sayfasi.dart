@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yesil_app/modeller/kayit.dart';
 import 'package:yesil_app/moduller/modul.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
-import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/kayit_satiri.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
 import 'package:yesil_app/yardimci.dart';
@@ -46,7 +45,6 @@ class BasitModulSayfasi extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(modul.baslik),
-            backgroundColor: Renkler.krem,
           ),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: modul.renk,

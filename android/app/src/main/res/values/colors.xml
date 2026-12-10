@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Uygulama simgesinin zemini (Renkler.ana) -->
+    <color name="ic_launcher_background">#2D5A3F</color>
+    <!-- Açılış ekranının zemini: açık temada krem, koyu temada koyu yeşilimsi -->
+    <color name="acilis_zemini">#F6F5F0</color>
+    <color name="acilis_zemini_koyu">#111813</color>
+</resources>

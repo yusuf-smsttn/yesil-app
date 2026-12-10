@@ -56,7 +56,7 @@ class _IlkKurulumEkraniState extends State<IlkKurulumEkrani> {
             Text(
               ad.isEmpty ? 'Hoş geldin' : 'Hoş geldin, $ad',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Renkler.ana,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.bold,
                   ),
             ),
@@ -66,10 +66,10 @@ class _IlkKurulumEkraniState extends State<IlkKurulumEkrani> {
               'sekmesinden değiştirebilirsin.',
             ),
             const BolumBasligi('Cinsiyet'),
-            const Text(
+            Text(
               'Kan bağışları arasındaki süre buna göre hesaplanır '
               '(erkekte 90, kadında 120 gün).',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: solukRenk(context)),
             ),
             const SizedBox(height: 8),
             SegmentedButton<String>(

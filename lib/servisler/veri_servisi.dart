@@ -25,6 +25,9 @@ class VeriDeposu extends ChangeNotifier {
   SigaraAyar? sigara;
   Map<String, Gunluk> gunlukler = {};
 
+  /// Hesabım > Görünüm seçimi. main.dart bunu dinleyip temayı değiştirir.
+  final tema = ValueNotifier<String>('sistem');
+
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   DocumentReference<Map<String, dynamic>> get _kullaniciBelgesi =>
@@ -48,6 +51,7 @@ class VeriDeposu extends ChangeNotifier {
     _abonelikler.add(_kullaniciBelgesi.snapshots().listen((belge) {
       kullanici = Kullanici.haritadan(belge.data() ?? <String, dynamic>{});
       kullaniciYuklendi = true;
+      tema.value = kullanici!.tema;
       notifyListeners();
     }));
 
@@ -85,6 +89,9 @@ class VeriDeposu extends ChangeNotifier {
     kayitlar = [];
     sigara = null;
     gunlukler = {};
+    // tema burada sıfırlanmıyor: durdur() ekran kapanırken çağrılıyor ve o
+    // sırada temayı değiştirmek Flutter'da hataya yol açar. Giriş ekranı son
+    // seçilen görünümde kalır.
   }
 
   // ---------------------------------------------------------------- okuma

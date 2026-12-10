@@ -114,7 +114,6 @@ class _EsyaFormuState extends State<EsyaFormu> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Eşya bağışı'),
-        backgroundColor: Renkler.krem,
       ),
       body: SafeArea(
         child: ListView(

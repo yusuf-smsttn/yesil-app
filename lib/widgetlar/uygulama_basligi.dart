@@ -25,7 +25,7 @@ class UygulamaBasligi extends StatelessWidget {
         Text(
           'Yeşil Yaşam',
           style: yazilar.headlineMedium?.copyWith(
-            color: Renkler.ana,
+            color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -33,7 +33,7 @@ class UygulamaBasligi extends StatelessWidget {
         Text(
           'Kendine, doğaya ve topluma katkını takip et',
           textAlign: TextAlign.center,
-          style: yazilar.bodyMedium?.copyWith(color: Colors.black54),
+          style: yazilar.bodyMedium?.copyWith(color: solukRenk(context)),
         ),
       ],
     );

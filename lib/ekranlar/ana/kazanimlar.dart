@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:yesil_app/ekranlar/rapor/aylik_rapor.dart';
 import 'package:yesil_app/moduller/esya/esya_modulu.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
@@ -27,12 +28,24 @@ class KazanimlarEkrani extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(
-                'Kazanımlar',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Renkler.ana,
-                      fontWeight: FontWeight.bold,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Kazanımlar',
+                      style:
+                          Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
                     ),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => aylikRaporAc(context),
+                    icon: const Icon(Icons.picture_as_pdf),
+                    label: const Text('Aylık rapor'),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               OrmanKarti(puan: toplamPuan(veri)),

@@ -124,7 +124,6 @@ class _GonulluFormuState extends State<GonulluFormu> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gönüllülük'),
-        backgroundColor: Renkler.krem,
       ),
       body: SafeArea(
         child: ListView(

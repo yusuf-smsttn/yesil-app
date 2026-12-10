@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Android 11 ve öncesindeki açılış ekranı: krem zemin, ortada logo.
+     Android 12 ve sonrası için values-v31/styles.xml kullanılır. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item android:drawable="@color/acilis_zemini" />
+    <item
+        android:drawable="@drawable/acilis_logosu"
+        android:gravity="center" />
 </layer-list>

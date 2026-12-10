@@ -54,7 +54,6 @@ class GeriDonusumSayfasi extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Geri Dönüşüm'),
-            backgroundColor: Renkler.krem,
           ),
           body: ListView(
             padding: const EdgeInsets.all(16),
@@ -168,11 +167,11 @@ class GeriDonusumSayfasi extends StatelessWidget {
                       ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'CO2 katsayıları EPA WARM\'dan, su kirliliği bilgileri Çevre ve '
                 'Şehircilik Bakanlığı\'ndan alındı. Elle girilen teslimlerde '
                 'günde en fazla 5 teslim ağacını büyütür.',
-                style: TextStyle(color: Colors.black54, fontSize: 12),
+                style: TextStyle(color: solukRenk(context), fontSize: 12),
               ),
               const SizedBox(height: 24),
             ],

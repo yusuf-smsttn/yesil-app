@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/servisler/veri_servisi.dart';
-import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/kayit_satiri.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
 
@@ -16,7 +15,6 @@ class TumKayitlarEkrani extends StatelessWidget {
       builder: (context, _) => Scaffold(
         appBar: AppBar(
           title: const Text('Bütün kayıtlar'),
-          backgroundColor: Renkler.krem,
         ),
         body: veri.kayitlar.isEmpty
             ? const BosDurum(ikon: Icons.list_alt, metin: 'Henüz kayıt yok.')

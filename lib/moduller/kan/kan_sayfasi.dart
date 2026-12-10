@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/moduller/kan/kan_formu.dart';
 import 'package:yesil_app/moduller/kan/kan_modulu.dart';
+import 'package:yesil_app/servisler/bildirim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/kayit_satiri.dart';
@@ -26,7 +27,6 @@ class KanSayfasi extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Kan Bağışı'),
-            backgroundColor: Renkler.krem,
           ),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: Renkler.kan,
@@ -116,6 +116,34 @@ class KanSayfasi extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
+              // --------------------------------------- hatırlatma bildirimi
+              Kart(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                child: Row(
+                  children: [
+                    const IkonDairesi(
+                      ikon: Icons.notifications_active,
+                      renk: Renkler.kan,
+                      boyut: 36,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        !(veri.kullanici?.kanHatirlatma ?? true)
+                            ? 'Hatırlatma kapalı. Hesabım sekmesinden açabilirsin.'
+                            : sonraki == null || kalan == 0
+                                ? 'Bekleme süresi dolunca bildirim gelir.'
+                                : 'Hatırlatma: ${tarihYaz(sonraki)}, saat 10.00',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: bildirimServisi.denemeGonder,
+                      child: const Text('Dene'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
               Kart(
                 child: Row(
                   children: [
@@ -139,7 +167,7 @@ class KanSayfasi extends StatelessWidget {
               if (yillik >= sinir - 1 && bagislar.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Kart(
-                  renk: const Color(0xFFFFF1F2),
+                  renk: Renkler.kan.withValues(alpha: 0.12),
                   child: Text(
                     'Son 12 ayda $yillik bağış yaptın. Yıllık sınır '
                     '$sinir ünite (Hacettepe). Yeni bağıştan önce hekime danış.',
@@ -171,11 +199,11 @@ class KanSayfasi extends StatelessWidget {
                       ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Bağışa uygunluk kararını Kızılay hekimi verir, uygulama '
                 'sadece hatırlatır. 1 ünite kan 3 hastaya kadar ulaşabilir '
                 '(TÜBİTAK).',
-                style: TextStyle(color: Colors.black54, fontSize: 12),
+                style: TextStyle(color: solukRenk(context), fontSize: 12),
               ),
             ],
           ),

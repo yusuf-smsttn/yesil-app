@@ -4,6 +4,7 @@ import 'package:yesil_app/ekranlar/giris/ilk_kurulum.dart';
 import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/servisler/auth_servisi.dart';
+import 'package:yesil_app/servisler/bildirim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
@@ -93,7 +94,7 @@ class HesabimEkrani extends StatelessWidget {
                           ),
                           Text(
                             k.eposta,
-                            style: const TextStyle(color: Colors.black54),
+                            style: TextStyle(color: solukRenk(context)),
                           ),
                         ],
                       ),
@@ -205,6 +206,31 @@ class HesabimEkrani extends StatelessWidget {
                 child: Column(
                   children: [
                     ListTile(
+                      leading: const Icon(Icons.dark_mode_outlined),
+                      title: const Text('Görünüm'),
+                      subtitle: Text(k.temaAdi),
+                      onTap: () => _secenekSec(
+                        context,
+                        baslik: 'Görünüm',
+                        alan: 'tema',
+                        secenekler: const {
+                          'sistem': 'Telefona göre',
+                          'acik': 'Açık',
+                          'koyu': 'Koyu',
+                        },
+                      ),
+                    ),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.notifications_outlined),
+                      title: const Text('Kan bağışı hatırlatması'),
+                      subtitle: const Text('Bekleme süresi dolunca bildirim gelir'),
+                      value: k.kanHatirlatma,
+                      onChanged: (acik) {
+                        veri.kullaniciGuncelle({'kanHatirlatma': acik});
+                        if (acik) bildirimServisi.izinIste();
+                      },
+                    ),
+                    ListTile(
                       leading: const Icon(Icons.menu_book),
                       title: const Text('Kaynaklarımız'),
                       subtitle: const Text('Hesapların dayandığı kaynaklar'),
@@ -258,7 +284,6 @@ class KaynaklarEkrani extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kaynaklarımız'),
-        backgroundColor: Renkler.krem,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

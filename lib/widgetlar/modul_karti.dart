@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/moduller/modul.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
+import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
 
 /// Kategoriler ekranındaki ve ana sayfadaki küçük modül kartı.
@@ -43,7 +44,7 @@ class ModulKarti extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             modul.kisaOzet(veri),
-            style: const TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(fontSize: 12, color: solukRenk(context)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),

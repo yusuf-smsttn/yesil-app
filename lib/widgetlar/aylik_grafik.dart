@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/modeller/kayit.dart';
-import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/yardimci.dart';
 
 /// Son dört ayın kayıt sayısını çubuklarla gösterir.
@@ -20,6 +19,7 @@ class AylikGrafik extends StatelessWidget {
       for (final ay in aylar) kayitlar.where((k) => ayniAy(k.tarih, ay)).length,
     ];
     final enBuyuk = sayilar.fold<int>(1, (a, b) => b > a ? b : a);
+    final ana = Theme.of(context).colorScheme.primary;
 
     return SizedBox(
       height: 170,
@@ -41,8 +41,8 @@ class AylikGrafik extends StatelessWidget {
                     height: 4 + 110 * sayilar[i] / enBuyuk,
                     decoration: BoxDecoration(
                       color: i == aylar.length - 1
-                          ? Renkler.ana
-                          : Renkler.adacayi,
+                          ? ana
+                          : ana.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),

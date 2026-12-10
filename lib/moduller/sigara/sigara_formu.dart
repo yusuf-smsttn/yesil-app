@@ -93,7 +93,6 @@ class _SigaraFormuState extends State<SigaraFormu> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sigarasız Yaşam'),
-        backgroundColor: Renkler.krem,
       ),
       body: SafeArea(
         child: Form(

@@ -54,7 +54,6 @@ class _SifreEkraniState extends State<SifreEkrani> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Şifremi unuttum'),
-        backgroundColor: Renkler.krem,
       ),
       body: SafeArea(
         child: Padding(

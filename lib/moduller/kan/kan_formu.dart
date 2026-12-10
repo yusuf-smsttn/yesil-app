@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/modeller/kayit.dart';
 import 'package:yesil_app/moduller/kan/kan_modulu.dart';
+import 'package:yesil_app/servisler/bildirim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/yardimci.dart';
@@ -70,6 +71,9 @@ class _KanFormuState extends State<KanFormu> {
       not: _yer.text.trim(),
     );
     veri.kayitEkle(kayit.puanIle(modul.puan(kayit)));
+    // Hatırlatma bildirimi için izin (Android 13+). Hatırlatma ayarı
+    // kapalıysa izin istenmez.
+    if (veri.kullanici?.kanHatirlatma ?? true) bildirimServisi.izinIste();
     Navigator.of(context).pop();
   }
 
@@ -78,7 +82,6 @@ class _KanFormuState extends State<KanFormu> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Yeni bağış'),
-        backgroundColor: Renkler.krem,
       ),
       body: SafeArea(
         child: ListView(
@@ -119,10 +122,10 @@ class _KanFormuState extends State<KanFormu> {
               child: const Text('Kaydet'),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Bağışa uygunluk kararını Kızılay hekimi verir, uygulama '
               'sadece hatırlatır.',
-              style: TextStyle(color: Colors.black54, fontSize: 12),
+              style: TextStyle(color: solukRenk(context), fontSize: 12),
             ),
           ],
         ),

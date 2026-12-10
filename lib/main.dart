@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ekranlar/ana/iskelet.dart';
 import 'ekranlar/giris/giris.dart';
+import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'tema.dart';
 
 Future<void> main() async {
@@ -27,11 +28,17 @@ class YesilApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Yeşil Yaşam',
-      debugShowCheckedModeBanner: false,
-      theme: acikTema,
-      home: const OturumKapisi(),
+    // Görünüm seçimi (telefona göre, açık, koyu) değişince tema da değişir.
+    return ValueListenableBuilder<String>(
+      valueListenable: veri.tema,
+      builder: (context, secim, _) => MaterialApp(
+        title: 'Yeşil Yaşam',
+        debugShowCheckedModeBanner: false,
+        theme: acikTema,
+        darkTheme: koyuTema,
+        themeMode: temaModu(secim),
+        home: const OturumKapisi(),
+      ),
     );
   }
 }

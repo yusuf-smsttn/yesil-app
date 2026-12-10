@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yesil_app/moduller/modul.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
-import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/modul_karti.dart';
 
 /// Üç değer filtresi (Kendine, Doğaya, Topluma) ve 6 modül kartı.
@@ -32,7 +31,7 @@ class _KategorilerEkraniState extends State<KategorilerEkrani> {
             Text(
               'Kategoriler',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Renkler.ana,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.bold,
                   ),
             ),

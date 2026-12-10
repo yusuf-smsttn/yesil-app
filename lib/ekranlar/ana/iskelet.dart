@@ -6,7 +6,9 @@ import 'package:yesil_app/ekranlar/ana/hizli_kayit.dart';
 import 'package:yesil_app/ekranlar/ana/kategoriler.dart';
 import 'package:yesil_app/ekranlar/ana/kazanimlar.dart';
 import 'package:yesil_app/ekranlar/giris/ilk_kurulum.dart';
+import 'package:yesil_app/moduller/kan/kan_modulu.dart';
 import 'package:yesil_app/servisler/adim_servisi.dart';
+import 'package:yesil_app/servisler/bildirim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 
 /// Giriş yapıldıktan sonraki kabuk. Veriyi dinlemeye başlar,
@@ -24,14 +26,26 @@ class _UygulamaKabuguState extends State<UygulamaKabugu> {
   void initState() {
     super.initState();
     veri.baslat(widget.uid);
+    veri.addListener(_hatirlatmayiGuncelle);
     adimServisi.izinVarsaBaslat();
   }
 
   @override
   void dispose() {
+    veri.removeListener(_hatirlatmayiGuncelle);
+    bildirimServisi.hepsiniKaldir();
     adimServisi.durdur();
     veri.durdur();
     super.dispose();
+  }
+
+  /// Veri her değiştiğinde kan bağışı hatırlatmasının tarihi yeniden
+  /// hesaplanır. Tarih değişmediyse servis hiçbir şey yapmaz.
+  void _hatirlatmayiGuncelle() {
+    final k = veri.kullanici;
+    if (k == null) return;
+    final tarih = k.kanHatirlatma ? sonrakiUygunTarih(veri) : null;
+    bildirimServisi.kanHatirlatmasiAyarla(tarih);
   }
 
   @override

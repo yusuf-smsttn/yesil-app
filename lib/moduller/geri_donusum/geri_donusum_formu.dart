@@ -85,7 +85,6 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Geri dönüşüm teslimi'),
-        backgroundColor: Renkler.krem,
       ),
       body: SafeArea(
         child: Form(
@@ -175,7 +174,7 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
               if (tur.kaynak.isNotEmpty)
                 Text(
                   'Kaynak: ${tur.kaynak}',
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(fontSize: 12, color: solukRenk(context)),
                 ),
               const SizedBox(height: 24),
               FilledButton(

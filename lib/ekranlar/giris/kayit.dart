@@ -54,7 +54,6 @@ class _KayitEkraniState extends State<KayitEkrani> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kayıt ol'),
-        backgroundColor: Renkler.krem,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

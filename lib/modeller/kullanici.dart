@@ -14,6 +14,12 @@ class Kullanici {
   final double adimUzunlugu;
   final bool kurulumTamam;
 
+  /// Görünüm: 'sistem' (telefona göre), 'acik' ya da 'koyu'
+  final String tema;
+
+  /// Kan bağışı bekleme süresi dolunca bildirim gelsin mi
+  final bool kanHatirlatma;
+
   const Kullanici({
     this.ad = '',
     this.eposta = '',
@@ -24,6 +30,8 @@ class Kullanici {
     this.adimHedefi = 8000,
     this.adimUzunlugu = 0.75,
     this.kurulumTamam = false,
+    this.tema = 'sistem',
+    this.kanHatirlatma = true,
   });
 
   factory Kullanici.haritadan(Map<String, dynamic> d) {
@@ -37,6 +45,8 @@ class Kullanici {
       adimHedefi: (d['adimHedefi'] as num?)?.toInt() ?? 8000,
       adimUzunlugu: (d['adimUzunlugu'] as num?)?.toDouble() ?? 0.75,
       kurulumTamam: d['kurulumTamam'] as bool? ?? false,
+      tema: d['tema'] as String? ?? 'sistem',
+      kanHatirlatma: d['kanHatirlatma'] as bool? ?? true,
     );
   }
 
@@ -46,6 +56,12 @@ class Kullanici {
 
   /// Yıllık bağış sınırı: erkekte 4, kadında 3 (Hacettepe).
   int get yillikKanSiniri => cinsiyet == 'erkek' ? 4 : 3;
+
+  String get temaAdi => switch (tema) {
+        'acik' => 'Açık',
+        'koyu' => 'Koyu',
+        _ => 'Telefona göre',
+      };
 
   String get cinsiyetAdi => switch (cinsiyet) {
         'kadin' => 'Kadın',

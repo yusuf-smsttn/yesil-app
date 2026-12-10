@@ -67,7 +67,6 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Sağlıklı Yaşam ve Ulaşım'),
-            backgroundColor: Renkler.krem,
           ),
           body: ListView(
             padding: const EdgeInsets.all(16),
@@ -248,12 +247,12 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Önlenen CO2 = km x (benzinli araba - seçilen yol). '
                       'Katsayılar: araba 0,16152, otobüs 0,10151 kg/km, '
                       'yürüyüş ve bisiklet 0 (DESNZ 2026). Araba değeri tek '
                       'yolcu varsaydığı için sonuç bir üst sınırdır.',
-                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                      style: TextStyle(fontSize: 12, color: solukRenk(context)),
                     ),
                     TextButton(
                       onPressed: () => baglantiAc(kaynaklar.last.adres),

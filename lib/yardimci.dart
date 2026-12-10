@@ -26,6 +26,9 @@ String kisaTarih(DateTime t) => DateFormat('d MMM', 'tr_TR').format(t);
 
 String ayKisaAdi(DateTime t) => DateFormat('MMM', 'tr_TR').format(t);
 
+/// "Aralık 2026"
+String ayVeYil(DateTime t) => DateFormat('MMMM y', 'tr_TR').format(t);
+
 String gunVeTarih(DateTime t) => DateFormat('d MMMM, EEEE', 'tr_TR').format(t);
 
 String paraYaz(num tutar) => NumberFormat.currency(

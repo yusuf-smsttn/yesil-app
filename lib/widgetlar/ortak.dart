@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Uygulamanın her yerinde kullanılan beyaz, yuvarlak köşeli kart.
+import 'package:yesil_app/tema.dart';
+
+/// Uygulamanın her yerinde kullanılan yuvarlak köşeli kart.
+/// Renk verilmezse açık temada beyaz, koyu temada koyu gri olur.
 class Kart extends StatelessWidget {
   final Widget child;
   final Color? renk;
@@ -19,7 +22,7 @@ class Kart extends StatelessWidget {
   Widget build(BuildContext context) {
     final kose = BorderRadius.circular(20);
     return Material(
-      color: renk ?? Colors.white,
+      color: renk ?? kartRengi(context),
       borderRadius: kose,
       child: InkWell(
         borderRadius: kose,
@@ -63,17 +66,20 @@ class BolumBasligi extends StatelessWidget {
 class SayiKutusu extends StatelessWidget {
   final String deger;
   final String etiket;
-  final Color renk;
+
+  /// Verilmezse temanın yazı rengi kullanılır.
+  final Color? renk;
 
   const SayiKutusu({
     super.key,
     required this.deger,
     required this.etiket,
-    this.renk = Colors.black87,
+    this.renk,
   });
 
   @override
   Widget build(BuildContext context) {
+    final renk = this.renk ?? Theme.of(context).colorScheme.onSurface;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -111,12 +117,12 @@ class BosDurum extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
         children: [
-          Icon(ikon, size: 40, color: Colors.black26),
+          Icon(ikon, size: 40, color: Theme.of(context).colorScheme.outline),
           const SizedBox(height: 8),
           Text(
             metin,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.black54),
+            style: TextStyle(color: solukRenk(context)),
           ),
         ],
       ),
@@ -139,6 +145,10 @@ class IkonDairesi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Koyu temada koyu renkli ikonlar zor seçildiği için renk biraz açılır.
+    final renk = koyuMu(context)
+        ? Color.lerp(this.renk, Colors.white, 0.35)!
+        : this.renk;
     return Container(
       width: boyut,
       height: boyut,

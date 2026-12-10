@@ -49,7 +49,6 @@ class SigaraSayfasi extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Sigarasız Yaşam'),
-            backgroundColor: Renkler.krem,
             actions: [
               if (s != null)
                 IconButton(
@@ -288,7 +287,8 @@ class _AsamaSatiri extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final renk = tamam ? Renkler.ana : Colors.black38;
+    final cs = Theme.of(context).colorScheme;
+    final renk = tamam ? cs.primary : cs.outline;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -310,7 +310,7 @@ class _AsamaSatiri extends StatelessWidget {
                 Text(
                   asama.aciklama,
                   style: TextStyle(
-                    color: tamam ? Colors.black87 : Colors.black45,
+                    color: tamam ? cs.onSurface : cs.outline,
                   ),
                 ),
                 if (siradaki)

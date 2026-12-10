@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon karanlık moddayken açılış ekranı. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/acilis_zemini_koyu" />
+    <item
+        android:drawable="@drawable/acilis_logosu"
+        android:gravity="center" />
+</layer-list>
