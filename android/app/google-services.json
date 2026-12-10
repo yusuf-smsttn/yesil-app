@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "359519567236",
+    "project_id": "yesil-yasam",
+    "storage_bucket": "yesil-yasam.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:359519567236:android:5d9afd949c931e972df1d1",
+        "android_client_info": {
+          "package_name": "com.myusuf.yesilyasam"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDN2r98lqI977PDFCvRLZf_p3oIxIsbnLk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
