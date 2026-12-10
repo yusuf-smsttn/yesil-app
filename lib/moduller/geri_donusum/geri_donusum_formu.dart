@@ -32,14 +32,40 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
   late String _tur;
   String? _noktaId;
 
+  /// Plastik ambalajda miktar şişe adediyle mi giriliyor?
+  bool _siseIle = false;
+
   @override
   void initState() {
     super.initState();
     final nokta = noktaBul(widget.noktaId);
     _noktaId = nokta?.id;
-    _tur = widget.baslangicTuru ??
-        (nokta != null ? nokta.turler.first : atikTurleri.first.id);
+    final istenen = widget.baslangicTuru;
+    if (nokta == null) {
+      _tur = istenen ?? atikTurleri.first.id;
+    } else if (istenen != null && nokta.turler.contains(istenen)) {
+      _tur = istenen;
+    } else {
+      // QR'ı okutulan nokta bu türü kabul etmiyorsa, kabul ettiği ilk tür.
+      _tur = nokta.turler.first;
+    }
   }
+
+  /// Listede gösterilecek türler. QR ile açıldıysa yalnız o noktanın kabul
+  /// ettikleri, değilse hepsi.
+  List<AtikTuru> _secilebilirTurler() {
+    final nokta = widget.qrIle ? noktaBul(widget.noktaId) : null;
+    if (nokta == null) return atikTurleri;
+    final liste = <AtikTuru>[];
+    for (final t in atikTurleri) {
+      if (nokta.turler.contains(t.id)) liste.add(t);
+    }
+    return liste;
+  }
+
+  /// Girilen miktarın kilo karşılığı. Şişe seçildiyse adet x 0,02 kg.
+  double _kiloKarsiligi(double miktar) =>
+      _siseIle ? miktar * petSisesiKg : miktar;
 
   @override
   void dispose() {
@@ -63,17 +89,18 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
       tarih: DateTime.now(),
       tur: tur.id,
       miktar: sayiOku(_miktar.text)!,
-      birim: tur.birim,
+      birim: _siseIle ? 'şişe' : tur.birim,
       noktaId: _noktaId,
       qrIle: widget.qrIle,
       not: _not.text.trim(),
     );
     veri.kayitEkle(kayit.puanIle(puanAlir ? modul.puan(kayit) : 0));
 
+    final etki = tur.etkiMetni(_kiloKarsiligi(kayit.miktar));
     final mesaj = puanAlir
-        ? tur.etkiMetni(kayit.miktar)
-        : '${tur.etkiMetni(kayit.miktar)} · Günlük 5 elle giriş puan sınırına '
-            'ulaşıldı, kayıt yine de eklendi.';
+        ? etki
+        : '$etki · Günlük 5 elle giriş puan sınırına ulaşıldı, kayıt yine de '
+            'eklendi.';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(mesaj)),
     );
@@ -85,6 +112,7 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
     final tur = atikTuruBul(_tur);
     final miktar = sayiOku(_miktar.text) ?? 0;
     final qrNoktasi = widget.qrIle ? noktaBul(widget.noktaId) : null;
+    final secilebilir = _secilebilirTurler();
 
     return Scaffold(
       appBar: AppBar(
@@ -113,6 +141,12 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  'Bu nokta şunları kabul ediyor: '
+                  '${secilebilir.map((t) => t.ad).join(', ')}.',
+                  style: TextStyle(fontSize: 12, color: solukRenk(context)),
+                ),
                 const SizedBox(height: 16),
               ],
               DropdownButtonFormField<String>(
@@ -120,20 +154,38 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
                 isExpanded: true,
                 decoration: alanStili('Atık türü', tur.ikon),
                 items: [
-                  for (final t in atikTurleri)
+                  for (final t in secilebilir)
                     DropdownMenuItem(value: t.id, child: Text(t.ad)),
                 ],
                 onChanged: (deger) {
-                  if (deger != null) setState(() => _tur = deger);
+                  if (deger == null) return;
+                  setState(() {
+                    _tur = deger;
+                    // Şişe seçeneği yalnız plastikte var.
+                    if (deger != 'plastik') _siseIle = false;
+                  });
                 },
               ),
               const SizedBox(height: 12),
+              // Plastikte miktar kiloyla ya da şişe sayısıyla girilebilir.
+              if (_tur == 'plastik') ...[
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Kilo')),
+                    ButtonSegment(value: true, label: Text('Şişe (0,5 L)')),
+                  ],
+                  selected: {_siseIle},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) => setState(() => _siseIle = s.first),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 controller: _miktar,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: alanStili('Miktar', Icons.scale).copyWith(
-                  suffixText: tur.birim,
+                  suffixText: _siseIle ? 'şişe' : tur.birim,
                 ),
                 onChanged: (_) => setState(() {}),
                 validator: (m) {
@@ -169,7 +221,7 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
               const SizedBox(height: 16),
               if (miktar > 0)
                 Text(
-                  tur.etkiMetni(miktar),
+                  tur.etkiMetni(_kiloKarsiligi(miktar)),
                   style: TextStyle(
                     color: okunurRenk(context, Renkler.geriDonusum),
                     fontWeight: FontWeight.w600,
@@ -178,6 +230,11 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
               if (tur.kaynak.isNotEmpty)
                 Text(
                   'Kaynak: ${tur.kaynak}',
+                  style: TextStyle(fontSize: 12, color: solukRenk(context)),
+                ),
+              if (_siseIle)
+                Text(
+                  '1 şişe 20 g sayılır (NIH NEMS: 0,5 L PET şişe 13,3-26 g).',
                   style: TextStyle(fontSize: 12, color: solukRenk(context)),
                 ),
               const SizedBox(height: 24),

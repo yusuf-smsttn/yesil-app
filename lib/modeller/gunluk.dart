@@ -5,6 +5,11 @@ class Gunluk {
   /// Adım sensörünün günün başındaki değeri. Sensör telefon açıldığından
   /// beri toplam adımı verdiği için günlük adım = sensör - bu değer.
   final int? adimBaslangic;
+
+  /// O gün Firestore'a yazılan son sensör değeri. Ertesi gün uygulama ilk
+  /// açıldığında başlangıç olarak bu kullanılır. Böylece uygulamayı açmadan
+  /// önce atılan adımlar da sayılır.
+  final int? adimSonSensor;
   final int suMl;
   final double yuruyusKm;
   final double bisikletKm;
@@ -13,6 +18,7 @@ class Gunluk {
   const Gunluk({
     this.adim = 0,
     this.adimBaslangic,
+    this.adimSonSensor,
     this.suMl = 0,
     this.yuruyusKm = 0,
     this.bisikletKm = 0,
@@ -23,6 +29,7 @@ class Gunluk {
     return Gunluk(
       adim: (d['adim'] as num?)?.toInt() ?? 0,
       adimBaslangic: (d['adimBaslangic'] as num?)?.toInt(),
+      adimSonSensor: (d['adimSonSensor'] as num?)?.toInt(),
       suMl: (d['suMl'] as num?)?.toInt() ?? 0,
       yuruyusKm: (d['yuruyusKm'] as num?)?.toDouble() ?? 0,
       bisikletKm: (d['bisikletKm'] as num?)?.toDouble() ?? 0,

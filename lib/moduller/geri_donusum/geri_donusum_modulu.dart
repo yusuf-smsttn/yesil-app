@@ -75,7 +75,15 @@ class GeriDonusumModulu extends Modul {
 // ---------------------------------------------------------------------------
 
 /// Bir teslimde önlenen CO2 = miktar x türün EPA katsayısı
-double kayitCo2(Kayit k) => k.miktar * atikTuruBul(k.tur).co2Katsayisi;
+/// Bir teslimde önlenen CO2 (kg). Katsayılar kilo başına olduğu için PET
+/// şişe adetle girildiyse önce kiloya çevrilir (1 şişe = 0,02 kg).
+double kayitCo2(Kayit k) {
+  var miktar = k.miktar;
+  if (k.birim == 'şişe') {
+    miktar = miktar * petSisesiKg;
+  }
+  return miktar * atikTuruBul(k.tur).co2Katsayisi;
+}
 
 List<Kayit> buAyinTeslimleri(VeriDeposu v) {
   final simdi = DateTime.now();

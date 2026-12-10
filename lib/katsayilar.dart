@@ -43,6 +43,11 @@ class AtikTuru {
   }
 }
 
+/// 0,5 litrelik bir PET şişenin ağırlığı (kg). NIH NEMS, 500 mL PET şişe
+/// için 13,3-26 g aralığı veriyor. Burada aralığın ortası, yaklaşık 20 g
+/// kullanılıyor. Formda "şişe" seçilince adet bu değerle kiloya çevrilir.
+const petSisesiKg = 0.020;
+
 const atikTurleri = <AtikTuru>[
   AtikTuru(
     id: 'metal',
@@ -228,5 +233,10 @@ const kaynaklar = <Kaynak>[
     'Ulaşım CO2 katsayıları (DESNZ 2026)',
     'greencalculus, Carbon footprint of transport',
     'https://greencalculus.com/guides/carbon-footprint-of-transport/',
+  ),
+  Kaynak(
+    '0,5 litrelik PET şişenin ağırlığı (13,3-26 g)',
+    'NIH NEMS, PET Water Bottle Impact',
+    'https://nems.nih.gov/sustain/Pages/PETWaterBottleImpact.aspx',
   ),
 ];

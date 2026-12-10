@@ -76,6 +76,18 @@ void main() {
   });
 
   group('Geri dönüşüm ve QR', () {
+    test('PET şişe adetle girilince kiloya çevrilir', () {
+      final kayit = Kayit(
+        modul: 'geri_donusum',
+        tarih: DateTime.now(),
+        tur: 'plastik',
+        miktar: 10,
+        birim: 'şişe',
+      );
+      // 10 şişe x 0,02 kg = 0,2 kg; 0,2 kg x 1,25 = 0,25 kg CO2e
+      expect(kayitCo2(kayit), closeTo(0.25, 0.0001));
+    });
+
     test('EPA katsayılarıyla CO2 hesabı', () {
       final kayit = Kayit(
         modul: 'geri_donusum',

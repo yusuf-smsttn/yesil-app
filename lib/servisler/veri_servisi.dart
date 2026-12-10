@@ -30,6 +30,16 @@ class VeriDeposu extends ChangeNotifier {
   SigaraAyar? sigara;
   Map<String, Gunluk> gunlukler = {};
 
+  /// gunluk koleksiyonu Firestore'dan en az bir kez geldi mi? Adım servisi
+  /// bunu bekler. Beklemezse bugünkü adımı bilmeden sayacı 0'dan başlatır
+  /// ve kayıtlı adımın üzerine 0 yazar.
+  bool gunlukYuklendi = false;
+
+  /// Sensörden gelen anlık adım. Firestore'a 20 adımda bir yazılıyor, ekran
+  /// ise bu değeri gösteriyor. Böylece ekrandaki sayı her adımda artıyor.
+  int? canliAdim;
+  String? _canliAdimGunu;
+
   /// Hesabım > Görünüm seçimi. main.dart bunu dinleyip temayı değiştirir.
   final tema = ValueNotifier<String>('sistem');
 
@@ -83,6 +93,11 @@ class VeriDeposu extends ChangeNotifier {
         yeni[b.id] = Gunluk.haritadan(b.data()); // anahtar: '2026-12-10'
       }
       gunlukler = yeni;
+      // Telefonda henüz hiç veri yokken gelen boş önbellek sayılmaz,
+      // sunucudan gerçek veri gelmesi beklenir.
+      if (!sorgu.metadata.isFromCache || sorgu.docs.isNotEmpty) {
+        gunlukYuklendi = true;
+      }
       notifyListeners();
     }));
   }
@@ -99,6 +114,9 @@ class VeriDeposu extends ChangeNotifier {
     kayitlar = [];
     sigara = null;
     gunlukler = {};
+    gunlukYuklendi = false;
+    canliAdim = null;
+    _canliAdimGunu = null;
     // tema burada sıfırlanmıyor: durdur() ekran kapanırken çağrılıyor ve o
     // sırada temayı değiştirmek Flutter'da hataya yol açar. Giriş ekranı son
     // seçilen görünümde kalır.
@@ -111,7 +129,29 @@ class VeriDeposu extends ChangeNotifier {
 
   Gunluk gunluk(DateTime gun) => gunlukler[gunAnahtari(gun)] ?? const Gunluk();
 
-  Gunluk get bugun => gunluk(DateTime.now());
+  /// Bugünün değerleri. Sensörden bugüne ait anlık adım geldiyse adım olarak
+  /// Firestore'daki biraz geride kalan değer yerine o kullanılır.
+  Gunluk get bugun {
+    final simdi = DateTime.now();
+    final g = gunluk(simdi);
+    if (canliAdim == null || _canliAdimGunu != gunAnahtari(simdi)) return g;
+    return Gunluk(
+      adim: canliAdim!,
+      adimBaslangic: g.adimBaslangic,
+      adimSonSensor: g.adimSonSensor,
+      suMl: g.suMl,
+      yuruyusKm: g.yuruyusKm,
+      bisikletKm: g.bisikletKm,
+      toplutasimaKm: g.toplutasimaKm,
+    );
+  }
+
+  /// Adım servisi her sensör okumasında çağırır. Ekranlar hemen yenilenir.
+  void canliAdimGuncelle(int adim) {
+    canliAdim = adim;
+    _canliAdimGunu = gunAnahtari(DateTime.now());
+    notifyListeners();
+  }
 
   // ---------------------------------------------------------------- yazma
 
