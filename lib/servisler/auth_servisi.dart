@@ -30,7 +30,7 @@ class AuthServisi {
       'ad': ad.trim(),
       'eposta': eposta.trim(),
       'olusturma': FieldValue.serverTimestamp(),
-    });
+    }, SetOptions(merge: true));
   }
 
   Future<void> sifreSifirla(String eposta) {

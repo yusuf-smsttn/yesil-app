@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "com.example.yesil_app"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler en az Android 17 (API 37) ile derlenmeyi istiyor.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

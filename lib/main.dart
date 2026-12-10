@@ -1,8 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'ekranlar/ana/ana_sayfa.dart';
+import 'ekranlar/ana/iskelet.dart';
 import 'ekranlar/giris/giris.dart';
 import 'tema.dart';
 
@@ -12,6 +14,10 @@ Future<void> main() async {
 
   // Proje bilgileri android/app/google-services.json dosyasından okunuyor.
   await Firebase.initializeApp();
+
+  // Tarihler Türkçe yazılsın: "10 Aralık 2026, Perşembe"
+  await initializeDateFormatting('tr_TR');
+  Intl.defaultLocale = 'tr_TR';
 
   runApp(const YesilApp());
 }
@@ -31,7 +37,7 @@ class YesilApp extends StatelessWidget {
 }
 
 /// Kullanıcının giriş yapıp yapmadığını dinler.
-/// Giriş yapılmışsa ana sayfayı, yapılmamışsa giriş ekranını gösterir.
+/// Giriş yapılmışsa uygulamanın kendisini, yapılmamışsa giriş ekranını gösterir.
 /// Giriş ya da çıkış olduğunda ekran kendiliğinden değişir.
 class OturumKapisi extends StatelessWidget {
   const OturumKapisi({super.key});
@@ -46,8 +52,13 @@ class OturumKapisi extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        if (snapshot.hasData) {
-          return const AnaSayfa();
+        final kullanici = snapshot.data;
+        if (kullanici != null) {
+          // Her kullanıcı için ayrı bir kabuk: çıkış yapınca veriler temizlenir.
+          return UygulamaKabugu(
+            key: ValueKey(kullanici.uid),
+            uid: kullanici.uid,
+          );
         }
         return const GirisEkrani();
       },
