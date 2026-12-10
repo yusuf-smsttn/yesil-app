@@ -125,20 +125,10 @@ class KazanimlarEkrani extends StatelessWidget {
                   ),
                 ],
               ),
-              const BolumBasligi('Aylık İyilik İstikrarın'),
+              const BolumBasligi('Yıllık ve Aylık İyilik İstatistiği'),
               Kart(
                 yariCap: 24,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Son 4 ayda kaydedilen somut katkı ve geri dönüşüm işlemleri',
-                      style: TextStyle(fontSize: 11, color: solukRenk(context)),
-                    ),
-                    const SizedBox(height: 12),
-                    AylikGrafik(kayitlar: veri.kayitlar),
-                  ],
-                ),
+                child: AylikGrafik(kayitlar: veri.kayitlar),
               ),
             ],
           ),

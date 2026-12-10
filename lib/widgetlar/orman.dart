@@ -4,13 +4,20 @@ import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
 
-/// Yaşam Ormanı: katkı arttıkça büyüyen vektör ağaç çizimi, seviye ilerlemesi
-/// ve yatay kaydırmalı 10 aşamalı büyüme yolculuğu.
-/// Kullanıcıya ham puan gösterilmez, ağacın büyüdüğü ve seviyesi gösterilir.
-class OrmanKarti extends StatelessWidget {
+/// Yaşam Ormanı: katkı arttıkça büyüyen vektör ağaç çizimi, aşama önizleme
+/// okları ve yatay kaydırmalı 10 aşamalı büyüme yolculuğu.
+class OrmanKarti extends StatefulWidget {
   final int puan;
 
   const OrmanKarti({super.key, required this.puan});
+
+  @override
+  State<OrmanKarti> createState() => _OrmanKartiState();
+}
+
+class _OrmanKartiState extends State<OrmanKarti> {
+  /// Null ise kullanıcının gerçek seviyesi gösterilir; doluysa önizlenen seviye.
+  int? _onizlemeNo;
 
   static const _asamaIkonlari = <IconData>[
     Icons.spa_rounded,
@@ -25,11 +32,20 @@ class OrmanKarti extends StatelessWidget {
     Icons.auto_awesome_rounded,
   ];
 
+  void _onizle(int hedefNo, int gercekNo) {
+    final sinirli = hedefNo.clamp(1, seviyeler.length);
+    setState(() => _onizlemeNo = sinirli == gercekNo ? null : sinirli);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final seviye = seviyeBul(puan);
-    final sonraki = sonrakiSeviye(seviye);
-    final ilerleme = seviyeIlerlemesi(puan);
+    final gercek = seviyeBul(widget.puan);
+    final gosterilen = _onizlemeNo == null
+        ? gercek
+        : seviyeler[_onizlemeNo! - 1];
+    final onizlemede = _onizlemeNo != null;
+    final sonraki = sonrakiSeviye(gercek);
+    final ilerleme = seviyeIlerlemesi(widget.puan);
     final yuzde = (ilerleme * 100).round();
     final koyu = koyuMu(context);
 
@@ -56,17 +72,19 @@ class OrmanKarti extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'YAŞAM ORMANIN',
+                      onizlemede
+                          ? 'AŞAMA ÖNİZLEME · SEVİYE ${gosterilen.no}/${seviyeler.length}'
+                          : 'YAŞAM ORMANIN · SEVİYE ${gercek.no}/${seviyeler.length}',
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
+                        letterSpacing: 0.7,
                         color: okunurRenk(context, Renkler.ana),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      seviye.ad,
+                      gosterilen.ad,
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -75,16 +93,71 @@ class OrmanKarti extends StatelessWidget {
                   ],
                 ),
               ),
-              EtiketRozeti(
-                metin: 'Seviye ${seviye.no} / ${seviyeler.length}',
-                renk: Renkler.ana,
-                dolu: true,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                decoration: BoxDecoration(
+                  color: icKutuRengi(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: kenarRengi(context)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _OkDugmesi(
+                      ikon: Icons.chevron_left_rounded,
+                      aktif: gosterilen.no > 1,
+                      onTap: () => _onizle(gosterilen.no - 1, gercek.no),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        'Aşama',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: solukRenk(context),
+                        ),
+                      ),
+                    ),
+                    _OkDugmesi(
+                      ikon: Icons.chevron_right_rounded,
+                      aktif: gosterilen.no < seviyeler.length,
+                      onTap: () => _onizle(gosterilen.no + 1, gercek.no),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Center(child: AgacCizimi(seviye: seviye.no)),
-          const SizedBox(height: 10),
+          Center(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              child: AgacCizimi(
+                key: ValueKey(gosterilen.no),
+                seviye: gosterilen.no,
+              ),
+            ),
+          ),
+          if (onizlemede) ...[
+            Center(
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => setState(() => _onizlemeNo = null),
+                icon: const Icon(Icons.replay_rounded, size: 15),
+                label: Text(
+                  'Kendi seviyene dön (Seviye ${gercek.no})',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ] else
+            const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -144,7 +217,7 @@ class OrmanKarti extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                'Kaydır →',
+                'Dokun ve önizle →',
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
@@ -162,69 +235,72 @@ class OrmanKarti extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 final s = seviyeler[i];
-                final aktif = s.no == seviye.no;
-                final ulasildi = s.no < seviye.no;
-                final zemin = aktif
+                final secili = s.no == gosterilen.no;
+                final ulasildi = s.no <= gercek.no;
+                final zemin = secili
                     ? Renkler.ana
                     : ulasildi
                         ? (koyu
                             ? Renkler.ana.withValues(alpha: 0.3)
                             : Renkler.adacayiPastel)
                         : icKutuRengi(context);
-                final metinRengi = aktif
+                final metinRengi = secili
                     ? Colors.white
                     : ulasildi
                         ? Theme.of(context).colorScheme.onSurface
                         : solukRenk(context);
 
-                return Opacity(
-                  opacity: aktif || ulasildi ? 1 : 0.65,
-                  child: Container(
-                    width: 82,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: zemin,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: aktif
-                            ? Renkler.ana
-                            : ulasildi
-                                ? Renkler.ana.withValues(alpha: 0.3)
-                                : kenarRengi(context),
+                return GestureDetector(
+                  onTap: () => _onizle(s.no, gercek.no),
+                  child: Opacity(
+                    opacity: secili || ulasildi ? 1 : 0.7,
+                    child: Container(
+                      width: 82,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 8,
                       ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _asamaIkonlari[i],
-                          size: 18,
-                          color: aktif
-                              ? Colors.white
-                              : okunurRenk(context, Renkler.ana),
+                      decoration: BoxDecoration(
+                        color: zemin,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: secili
+                              ? Renkler.ana
+                              : ulasildi
+                                  ? Renkler.ana.withValues(alpha: 0.3)
+                                  : kenarRengi(context),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Seviye ${s.no}',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: metinRengi,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _asamaIkonlari[i],
+                            size: 18,
+                            color: secili
+                                ? Colors.white
+                                : okunurRenk(context, Renkler.ana),
                           ),
-                        ),
-                        Text(
-                          s.ad.split(' ').first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: metinRengi.withValues(alpha: 0.85),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Seviye ${s.no}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: metinRengi,
+                            ),
                           ),
-                        ),
-                      ],
+                          Text(
+                            s.ad.split(' ').first,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: metinRengi.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );
@@ -232,6 +308,41 @@ class OrmanKarti extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _OkDugmesi extends StatelessWidget {
+  final IconData ikon;
+  final bool aktif;
+  final VoidCallback onTap;
+
+  const _OkDugmesi({
+    required this.ikon,
+    required this.aktif,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: aktif ? onTap : null,
+      child: Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          color: kartRengi(context),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          ikon,
+          size: 16,
+          color: aktif
+              ? Theme.of(context).colorScheme.onSurface
+              : solukRenk(context).withValues(alpha: 0.35),
+        ),
       ),
     );
   }
@@ -278,7 +389,6 @@ class _AgacCizici extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     if (seviye <= 2) {
-      // Aşama 1: Topraktan çıkan iki yapraklı filiz
       canvas.drawOval(
         Rect.fromCenter(center: const Offset(100, 114), width: 100, height: 18),
         golge,
@@ -304,7 +414,6 @@ class _AgacCizici extends CustomPainter {
       canvas.drawPath(sol, Paint()..color = Renkler.anaAcik);
       canvas.drawPath(sag, Paint()..color = Renkler.ana);
     } else if (seviye <= 4) {
-      // Aşama 2: Genç fidan
       canvas.drawOval(
         Rect.fromCenter(center: const Offset(100, 116), width: 112, height: 18),
         golge,
@@ -322,7 +431,6 @@ class _AgacCizici extends CustomPainter {
       canvas.drawCircle(
           const Offset(120, 60), 17, Paint()..color = const Color(0xFF528F6B));
     } else if (seviye <= 7) {
-      // Aşama 3: Gür yapraklı ağaç ve yanında yeni fidan
       canvas.drawOval(
         Rect.fromCenter(center: const Offset(100, 118), width: 136, height: 20),
         golge,
@@ -353,24 +461,20 @@ class _AgacCizici extends CustomPainter {
       canvas.drawCircle(
           const Offset(104, 28), 19, Paint()..color = const Color(0xFF528F6B));
     } else {
-      // Aşama 4: Çiçeklenen ekosistem ormanı ve kuşlar
       canvas.drawOval(
         Rect.fromCenter(center: const Offset(100, 120), width: 156, height: 22),
         golge,
       );
-      // Sol yardımcı ağaç
       canvas.drawLine(
           const Offset(42, 118), const Offset(42, 88), govde..strokeWidth = 4.5);
       canvas.drawCircle(
           const Offset(42, 80), 15, Paint()..color = Renkler.anaAcik);
       canvas.drawCircle(
           const Offset(33, 86), 10, Paint()..color = const Color(0xFF528F6B));
-      // Sağ yardımcı ağaç
       canvas.drawLine(
           const Offset(158, 118), const Offset(158, 90), govde..strokeWidth = 4.5);
       canvas.drawCircle(
           const Offset(158, 82), 14, Paint()..color = Renkler.ana);
-      // Merkez kadim ağaç
       canvas.drawLine(
           const Offset(100, 118), const Offset(100, 54), govde..strokeWidth = 9.5);
       canvas.drawLine(
@@ -387,14 +491,12 @@ class _AgacCizici extends CustomPainter {
           const Offset(100, 28), 20, Paint()..color = Renkler.anaAcik);
       canvas.drawCircle(
           const Offset(82, 40), 15, Paint()..color = const Color(0xFF528F6B));
-      // Çiçekler
       final sari = Paint()..color = const Color(0xFFFDE68A);
       final pembe = Paint()..color = const Color(0xFFFCA5A5);
       canvas.drawCircle(const Offset(76, 52), 3.2, sari);
       canvas.drawCircle(const Offset(116, 44), 3.2, sari);
       canvas.drawCircle(const Offset(98, 24), 3.2, pembe);
       canvas.drawCircle(const Offset(126, 60), 3.0, pembe);
-      // Kuşlar
       final kus = Paint()
         ..color = Renkler.ana
         ..style = PaintingStyle.stroke

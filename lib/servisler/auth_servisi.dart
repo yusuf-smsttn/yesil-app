@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:yesil_app/servisler/veri_servisi.dart';
 
 /// Giriş, kayıt, şifre sıfırlama ve çıkış işlemleri.
 /// Ekranlar Firebase'e doğrudan değil, bu sınıf üzerinden ulaşıyor.
@@ -39,6 +40,14 @@ class AuthServisi {
 
   Future<void> cikisYap() => _auth.signOut();
 
+  /// Kullanıcının Firestore verilerini ve Firebase Auth hesabını kalıcı siler.
+  Future<void> hesabiSil() async {
+    final mevcut = _auth.currentUser;
+    if (mevcut == null) return;
+    await veri.kullaniciBelgesiniSil();
+    await mevcut.delete();
+  }
+
   /// Formlardaki e-posta kutusunun kontrolü.
   static String? epostaKontrol(String? deger) {
     final metin = deger?.trim() ?? '';
@@ -69,6 +78,9 @@ class AuthServisi {
           return 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.';
         case 'network-request-failed':
           return 'İnternet bağlantısı yok.';
+        case 'requires-recent-login':
+          return 'Güvenlik için çıkış yapıp tekrar giriş yaptıktan sonra '
+              'hesabını silebilirsin.';
       }
     }
     return 'Bir hata oluştu. Tekrar dene.';

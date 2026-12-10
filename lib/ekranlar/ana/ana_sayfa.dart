@@ -1,9 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/ekranlar/ana/tum_kayitlar.dart';
 import 'package:yesil_app/modeller/kayit.dart';
 import 'package:yesil_app/moduller/modul.dart';
 import 'package:yesil_app/moduller/moduller.dart';
+import 'package:yesil_app/moduller/saglik/saglik_sayfasi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/kayit_satiri.dart';
@@ -91,7 +93,11 @@ class AnaSayfa extends StatelessWidget {
 
               // ------------------------------------------------ odak kartı
               _OdakKarti(modul: odak),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+
+              // -------------------------------------------- hızlı su takibi
+              const _HizliSuCubugu(),
+              const SizedBox(height: 12),
 
               // -------------------------------------------- iki küçük kart
               Row(
@@ -463,6 +469,96 @@ class _OdakKarti extends StatelessWidget {
             const SizedBox(height: 6),
             IlerlemeCubugu(deger: ilerleme, renk: vurgu),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Ana sayfadan tek dokunuşla +250 ml su ekleme çubuğu.
+class _HizliSuCubugu extends StatelessWidget {
+  const _HizliSuCubugu();
+
+  void _suEkle(BuildContext context) {
+    veri.gunlukGuncelle(DateTime.now(), {'suMl': FieldValue.increment(250)});
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text('+250 ml su eklendi.'),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final su = veri.bugun.suMl;
+    final hedef = veri.kullanici?.suHedefiMl ?? 2000;
+    final oran = hedef <= 0 ? 0.0 : (su / hedef).clamp(0.0, 1.0);
+    final suRengi = okunurRenk(context, Renkler.geriDonusum);
+
+    return Kart(
+      yariCap: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const SaglikSayfasi()),
+      ),
+      child: Row(
+        children: [
+          const IkonDairesi(
+            ikon: Icons.water_drop_rounded,
+            renk: Renkler.geriDonusum,
+            boyut: 38,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Günlük Su',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: suRengi,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${sayiYaz(su)} / ${sayiYaz(hedef)} ml',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                IlerlemeCubugu(deger: oran, renk: suRengi, yukseklik: 6),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Renkler.geriDonusum,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => _suEkle(context),
+            child: const Text(
+              '+250 ml',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+            ),
+          ),
         ],
       ),
     );

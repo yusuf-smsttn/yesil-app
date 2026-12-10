@@ -139,6 +139,28 @@ class VeriDeposu extends ChangeNotifier {
         .doc(gunAnahtari(gun))
         .set(alanlar, SetOptions(merge: true)));
   }
+
+  /// Kullanıcının kimlik ve hedeflerini korur; tüm kayıt, günlük ve sigara
+  /// verilerini siler.
+  Future<void> verileriSifirla() async {
+    if (_uid == null) return;
+    final kayitSorgu = await _kayitKoleksiyonu.get();
+    for (final b in kayitSorgu.docs) {
+      await b.reference.delete();
+    }
+    final gunlukSorgu = await _gunlukKoleksiyonu.get();
+    for (final b in gunlukSorgu.docs) {
+      await b.reference.delete();
+    }
+    await _sigaraBelgesi.delete();
+  }
+
+  /// Hesap silinirken kullanicilar/{uid} belgesini de kaldırır.
+  Future<void> kullaniciBelgesiniSil() async {
+    if (_uid == null) return;
+    await verileriSifirla();
+    await _kullaniciBelgesi.delete();
+  }
 }
 
 /// Uygulamanın tek veri deposu. Bütün ekranlar bunu kullanır.

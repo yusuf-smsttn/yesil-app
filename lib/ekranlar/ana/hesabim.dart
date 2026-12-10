@@ -441,13 +441,219 @@ class HesabimEkrani extends StatelessWidget {
                   ],
                 ),
               ),
+
+              const BolumBasligi('Gizlilik ve Veri Yönetimi'),
+              Kart(
+                yariCap: 24,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: () => _yasalMetinAc(
+                              context,
+                              baslik: 'KVKK Aydınlatma Metni',
+                              metin: _kvkkMetni,
+                            ),
+                            child: const Text(
+                              'KVKK Aydınlatma',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: () => _yasalMetinAc(
+                              context,
+                              baslik: 'Sağlık Verisi Açık Rıza',
+                              metin: _saglikRizaMetni,
+                            ),
+                            child: const Text(
+                              'Sağlık Verisi Rızası',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: okunurRenk(context, Renkler.esya),
+                        side: BorderSide(
+                          color: Renkler.esya.withValues(alpha: 0.45),
+                        ),
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () => _verileriSifirlaSor(context),
+                      icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                      label: const Text(
+                        'Sadece Aktivite Verilerimi Sıfırla',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Renkler.kan,
+                        side: BorderSide(
+                          color: Renkler.kan.withValues(alpha: 0.45),
+                        ),
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () => _hesabiSilSor(context),
+                      icon: const Icon(Icons.delete_forever_rounded, size: 18),
+                      label: const Text(
+                        'Hesabımı Kalıcı Olarak Sil',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         );
       },
     );
   }
+
+  void _yasalMetinAc(
+    BuildContext context, {
+    required String baslik,
+    required String metin,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(baslik),
+        content: SingleChildScrollView(
+          child: Text(metin, style: const TextStyle(height: 1.45)),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(c).pop(),
+            child: const Text('Okudum, kapat'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _verileriSifirlaSor(BuildContext context) async {
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Aktivite verileri sıfırlansın mı?'),
+        content: const Text(
+          'Profil bilgilerin ve hedeflerin korunur. Tüm kayıtların, günlük '
+          'su/adım verilerin ve sigara sayacın silinir.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(c).pop(true),
+            child: const Text('Sıfırla'),
+          ),
+        ],
+      ),
+    );
+    if (onay != true || !context.mounted) return;
+    await veri.verileriSifirla();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Aktivite verilerin sıfırlandı.')),
+    );
+  }
+
+  Future<void> _hesabiSilSor(BuildContext context) async {
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Hesabın kalıcı olarak silinsin mi?'),
+        content: const Text(
+          'Hesabın, profil bilgilerin ve tüm geçmiş kayıtların kalıcı olarak '
+          'silinir. Bu işlem geri alınamaz.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Renkler.kan),
+            onPressed: () => Navigator.of(c).pop(true),
+            child: const Text('Kalıcı Sil'),
+          ),
+        ],
+      ),
+    );
+    if (onay != true || !context.mounted) return;
+    try {
+      await AuthServisi().hesabiSil();
+    } catch (hata) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AuthServisi.hataMesaji(hata))),
+      );
+    }
+  }
 }
+
+const _kvkkMetni =
+    '1. Veri Sorumlusu: Yeşil Yaşam, Mobil Uygulama Programlama dersi kapsamında '
+    'geliştirilen bireysel bir sürdürülebilirlik ve iyilik takip uygulamasıdır.\n\n'
+    '2. İşlenen Veriler: Ad, e-posta, cinsiyet, kan grubu, günlük hedefler ile '
+    'kendi girdiğiniz geri dönüşüm, kan bağışı, sigarasız gün, su/adım ve '
+    'gönüllülük kayıtları yalnızca kendi hesabınıza özel olarak Cloud Firestore '
+    'üzerinde saklanır.\n\n'
+    '3. Haklarınız: 6698 sayılı KVKK kapsamında dilediğiniz zaman bu ekrandan '
+    'aktivite verilerinizi sıfırlayabilir veya hesabınızı tüm verilerinizle '
+    'birlikte kalıcı olarak silebilirsiniz.';
+
+const _saglikRizaMetni =
+    'Sigarasız Yaşam, Kan Bağışı ve Sağlıklı Yaşam modüllerinde paylaştığınız '
+    'bırakma tarihi, bağış tarihleri, günlük su ve adım kayıtları kişisel sağlık '
+    'verisi niteliğindedir.\n\n'
+    'Bu veriler yalnızca size özel iyileşme çizelgesi, kan bağışı uygunluk '
+    'hatırlatıcısı ve aylık raporunuzu oluşturmak amacıyla saklanır; üçüncü '
+    'taraflarla paylaşılmaz.\n\n'
+    'Tıbbi Uyarı: Uygulama tıbbi tanı veya tedavi yerine geçmez. Kan bağışı '
+    'uygunluk kararını Kızılay hekimi verir.';
 
 class _TemaSecenek extends StatelessWidget {
   final String etiket;
