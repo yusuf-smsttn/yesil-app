@@ -8,6 +8,7 @@ import 'package:yesil_app/moduller/geri_donusum/geri_donusum_modulu.dart';
 import 'package:yesil_app/moduller/kan/kan_modulu.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/moduller/saglik/saglik_modulu.dart';
+import 'package:yesil_app/servisler/adim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/yardimci.dart';
 
@@ -127,6 +128,47 @@ void main() {
         };
       // Su: 2000 / 500 = 4 puan; yürüyüş + bisiklet = 3 puan -> toplam 7
       expect(const SaglikModulu().ekPuan(depo), 7);
+    });
+  });
+
+  group('Adım sensörü hesapları', () {
+    test('ilk gün sıfırdan başlar ve başlangıç değişti olarak işaretlenir', () {
+      final s = gunlukAdimHesapla(
+        sensor: 12000,
+        bugunKayitliAdim: 0,
+        bugunBaslangic: null,
+        bugunSonSensor: null,
+        dunSonSensor: null,
+      );
+      expect(s.adim, 0);
+      expect(s.baslangic, 12000);
+      expect(s.baslangicDegisti, isTrue);
+    });
+
+    test('dünün son sensöründen devam edip kapalıyken atılan adımları sayar', () {
+      final s = gunlukAdimHesapla(
+        sensor: 12650,
+        bugunKayitliAdim: 0,
+        bugunBaslangic: null,
+        bugunSonSensor: null,
+        dunSonSensor: 12000,
+      );
+      expect(s.adim, 650);
+      expect(s.baslangic, 12000);
+      expect(s.baslangicDegisti, isTrue);
+    });
+
+    test('gün içinde telefon yeniden başlayınca önceki adımları korur', () {
+      final s = gunlukAdimHesapla(
+        sensor: 45,
+        bugunKayitliAdim: 1000,
+        bugunBaslangic: 11000,
+        bugunSonSensor: 12000,
+        dunSonSensor: 11000,
+      );
+      expect(s.adim, 1045);
+      expect(s.baslangic, -1000);
+      expect(s.baslangicDegisti, isTrue);
     });
   });
 

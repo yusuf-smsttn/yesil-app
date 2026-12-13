@@ -8,7 +8,9 @@ import 'package:yesil_app/ekranlar/ana/hizli_kayit.dart';
 import 'package:yesil_app/ekranlar/ana/kategoriler.dart';
 import 'package:yesil_app/ekranlar/ana/kazanimlar.dart';
 import 'package:yesil_app/ekranlar/giris/ilk_kurulum.dart';
+import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/moduller/kan/kan_modulu.dart';
+import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/servisler/adim_servisi.dart';
 import 'package:yesil_app/servisler/bildirim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
@@ -24,14 +26,18 @@ class UygulamaKabugu extends StatefulWidget {
   State<UygulamaKabugu> createState() => _UygulamaKabuguState();
 }
 
-class _UygulamaKabuguState extends State<UygulamaKabugu> {
+class _UygulamaKabuguState extends State<UygulamaKabugu>
+    with WidgetsBindingObserver {
+  int? _oncekiSeviye;
+
   // initState: ekran ilk açıldığında bir kez çalışır. Veriyi dinlemeye,
   // adım sayara ve bildirime burada başlanır.
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     veri.baslat(widget.uid);
-    veri.addListener(_hatirlatmayiGuncelle);
+    veri.addListener(_veriDegisti);
     adimServisi.izinVarsaBaslat();
   }
 
@@ -39,20 +45,58 @@ class _UygulamaKabuguState extends State<UygulamaKabugu> {
   // her şey burada durdurulur, yoksa arka planda çalışmaya devam eder.
   @override
   void dispose() {
-    veri.removeListener(_hatirlatmayiGuncelle);
+    WidgetsBinding.instance.removeObserver(this);
+    veri.removeListener(_veriDegisti);
     bildirimServisi.hepsiniKaldir();
     adimServisi.durdur();
     veri.durdur();
     super.dispose();
   }
 
-  /// Veri her değiştiğinde kan bağışı hatırlatmasının tarihi yeniden
-  /// hesaplanır. Tarih değişmediyse servis hiçbir şey yapmaz.
-  void _hatirlatmayiGuncelle() {
+  /// Uygulama arka plana geçerken bekleyen adımları hemen kaydeder,
+  /// tekrar öne geldiğinde adım sensörü aboneliğini tazeler.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      adimServisi.hemenKaydet();
+    } else if (state == AppLifecycleState.resumed) {
+      adimServisi.yenile();
+    }
+  }
+
+  /// Veri her değiştiğinde kan hatırlatması güncellenir ve hedef/seviye
+  /// bildirimleri kontrol edilir.
+  void _veriDegisti() {
     final k = veri.kullanici;
     if (k == null) return;
+
     final tarih = k.kanHatirlatma ? sonrakiUygunTarih(veri) : null;
     bildirimServisi.kanHatirlatmasiAyarla(tarih);
+
+    if (!k.hedefBildirim || !veri.gunlukYuklendi) return;
+
+    final b = veri.bugun;
+    if (k.adimHedefi > 0 && b.adim >= k.adimHedefi) {
+      final km = b.adim * k.adimUzunlugu / 1000;
+      bildirimServisi.adimHedefiBildir(
+        adim: b.adim,
+        km: km,
+        co2Kg: km * arabaKatsayisi,
+      );
+    }
+    if (k.suHedefiMl > 0 && b.suMl >= k.suHedefiMl) {
+      bildirimServisi.suHedefiBildir(hedefMl: k.suHedefiMl);
+    }
+
+    final guncelSeviye = seviyeBul(toplamPuan(veri));
+    if (_oncekiSeviye != null && guncelSeviye.no > _oncekiSeviye!) {
+      bildirimServisi.seviyeAtladiBildir(
+        seviyeNo: guncelSeviye.no,
+        seviyeAdi: guncelSeviye.ad,
+      );
+    }
+    _oncekiSeviye = guncelSeviye.no;
   }
 
   @override

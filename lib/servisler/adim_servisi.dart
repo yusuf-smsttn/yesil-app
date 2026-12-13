@@ -4,17 +4,68 @@ import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'package:yesil_app/servisler/veri_servisi.dart';
+import 'package:yesil_app/yardimci.dart';
+
+/// Adım sensöründen gelen ham veriyi bugünkü adım sayısına çeviren saf hesap.
+/// Test edilebilmesi ve okunurluğu için sınıftan ayrı tutuldu.
+({int adim, int baslangic, bool baslangicDegisti}) gunlukAdimHesapla({
+  required int sensor,
+  required int bugunKayitliAdim,
+  required int? bugunBaslangic,
+  required int? bugunSonSensor,
+  required int? dunSonSensor,
+}) {
+  var baslangic = bugunBaslangic;
+  var baslangicDegisti = false;
+
+  if (baslangic == null) {
+    // Günün ilk okuması. Dün uygulama açıldıysa dünün son sensör değerinden
+    // başlanır, böylece bugün uygulamayı açmadan önce atılan adımlar da
+    // sayılır.
+    baslangicDegisti = true;
+    if (dunSonSensor == null) {
+      baslangic = sensor; // dünden bilgi yok: şu andan itibaren sayılır
+    } else if (sensor >= dunSonSensor) {
+      baslangic = dunSonSensor;
+    } else {
+      baslangic = 0; // gece telefon yeniden başlamış, sensör 0'dan saymış
+    }
+  } else if (sensor < (bugunSonSensor ?? baslangic)) {
+    // Sensör en son kaydedilen değerin altına düştü: gün içinde telefon
+    // yeniden başlamış, sensör 0'dan saymış. Bugünkü kayıtlı adım korunur,
+    // yeni sensör adımları üzerine eklenir.
+    baslangicDegisti = true;
+    baslangic = -bugunKayitliAdim;
+  }
+
+  final adim = sensor - baslangic;
+  return (
+    adim: adim < 0 ? 0 : adim,
+    baslangic: baslangic,
+    baslangicDegisti: baslangicDegisti,
+  );
+}
 
 /// Telefonun adım sensörünü dinler ve günün adımını Firestore'a yazar.
 ///
-/// Sensör, telefon açıldığından beri atılan TOPLAM adımı verir. Bu yüzden
-/// günün ilk okumasındaki değer "adimBaslangic" olarak saklanır ve
-/// günlük adım = sensör değeri - adimBaslangic olarak hesaplanır.
+/// Sensör, telefon açıldığından beri atılan TOPLAM adımı verir. Uygulama
+/// kapalıyken bile donanım sayacı saymaya devam eder; uygulama tekrar
+/// açıldığında [yenile] ile abonelik tazelenir ve güncel adım ekrana yansır.
 /// Android'de ACTIVITY_RECOGNITION izni gerekir. Emülatörde sensör yoktur.
 class AdimServisi {
   StreamSubscription<StepCount>? _abonelik;
   int _sonYazilanAdim = -1;
   DateTime _sonYazmaZamani = DateTime(2000);
+  String? _sonGun;
+
+  /// Arka plana geçerken bekleyen son okumayı kaybetmemek için saklanır.
+  int? _sonOkunanAdim;
+  int? _sonBaslangic;
+  int? _sonSensor;
+
+  /// Firestore'daki bugünkü veri gelmeden okunan son sensör değeri.
+  /// Veri gelince _veriDegisti() bu değerle hesap yapar.
+  int? _bekleyenSensor;
 
   bool get calisiyor => _abonelik != null;
 
@@ -37,59 +88,126 @@ class AdimServisi {
 
   void baslat() {
     if (_abonelik != null) return;
+    // VeriDeposu bir ChangeNotifier: veri her değiştiğinde _veriDegisti
+    // çağrılır. Bekletilen sensör değeri böyle işlenir.
+    veri.addListener(_veriDegisti);
+    _aboneligiAc();
+  }
+
+  void _aboneligiAc() {
+    _abonelik?.cancel();
     _abonelik = Pedometer.stepCountStream.listen(
       _adimGeldi,
       onError: (Object hata) {},
     );
   }
 
+  /// Uygulama arka plandan öne gelince çağrılır. Sensör aboneliğini tazeler,
+  /// böylece kapalıyken atılan adımlar hemen okunup ekrana yansır.
+  Future<void> yenile() async {
+    if (!await izinVarMi()) return;
+    if (_abonelik == null) {
+      baslat();
+    } else {
+      _aboneligiAc();
+    }
+  }
+
+  /// Uygulama arka plana geçerken çağrılır. 20 adım filtresine takılıp henüz
+  /// yazılmamış son okumayı hemen Firestore'a kaydeder.
+  void hemenKaydet() {
+    final adim = _sonOkunanAdim;
+    final baslangic = _sonBaslangic;
+    final sensor = _sonSensor;
+    if (adim == null || baslangic == null || sensor == null) return;
+    if (adim == _sonYazilanAdim) return;
+
+    final simdi = DateTime.now();
+    _sonYazilanAdim = adim;
+    _sonYazmaZamani = simdi;
+    _sonGun = gunAnahtari(simdi);
+    veri.gunlukGuncelle(simdi, {
+      'adim': adim,
+      'adimBaslangic': baslangic,
+      'adimSonSensor': sensor,
+    });
+  }
+
   void durdur() {
+    hemenKaydet();
+    veri.removeListener(_veriDegisti);
     _abonelik?.cancel();
     _abonelik = null;
+    _bekleyenSensor = null;
+    _sonYazilanAdim = -1;
+    _sonYazmaZamani = DateTime(2000);
+    _sonGun = null;
+    _sonOkunanAdim = null;
+    _sonBaslangic = null;
+    _sonSensor = null;
+  }
+
+  /// Firestore'dan bugünkü veri gelince bekletilen sensör değerini işler.
+  void _veriDegisti() {
+    final sensor = _bekleyenSensor;
+    if (sensor == null || !veri.gunlukYuklendi) return;
+    _bekleyenSensor = null;
+    _hesapla(sensor);
   }
 
   void _adimGeldi(StepCount olay) {
     // Firestore'dan bugünkü değer gelmeden hesap yapılmaz. Yoksa bugün hiç
     // adım yokmuş gibi 0'dan başlanır ve kayıtlı adımın üzerine yazılır.
-    if (!veri.gunlukYuklendi) return;
-
-    final sensor = olay.steps;
-    final simdi = DateTime.now();
-    final bugun = veri.bugun;
-
-    var baslangic = bugun.adimBaslangic;
-    if (baslangic == null) {
-      // Günün ilk okuması. Dün uygulama açıldıysa dünün son sensör değerinden
-      // başlanır, böylece bugün uygulamayı açmadan önce atılan adımlar da
-      // sayılır.
-      final dun = simdi.subtract(const Duration(days: 1));
-      final dunSon = veri.gunluk(dun).adimSonSensor;
-      if (dunSon == null) {
-        baslangic = sensor; // dünden bilgi yok: şu andan itibaren sayılır
-      } else if (sensor >= dunSon) {
-        baslangic = dunSon;
-      } else {
-        baslangic = 0; // gece telefon yeniden başlamış, sensör 0'dan saymış
-      }
-    } else if (sensor < baslangic) {
-      // Gün içinde telefon yeniden başlatılmış (sensör sıfırlanmış).
-      baslangic = sensor - bugun.adim;
+    // Değer atılmaz, bekletilir: uygulama açılınca sensör o anki değeri bir
+    // kez gönderir, sonrakini ancak yeni bir adım atılınca gönderir.
+    if (!veri.gunlukYuklendi) {
+      _bekleyenSensor = olay.steps;
+      return;
     }
-    final adim = sensor - baslangic;
+    _hesapla(olay.steps);
+  }
+
+  void _hesapla(int sensor) {
+    final simdi = DateTime.now();
+    final bugunAnahtar = gunAnahtari(simdi);
+    final bugun = veri.gunluk(simdi);
+    final dun = simdi.subtract(const Duration(days: 1));
+    final dunSon = veri.gunluk(dun).adimSonSensor;
+
+    // Gece yarısı geçildiyse yazma sayacını sıfırla.
+    if (_sonGun != null && _sonGun != bugunAnahtar) {
+      _sonYazilanAdim = -1;
+      _sonYazmaZamani = DateTime(2000);
+    }
+
+    final sonuc = gunlukAdimHesapla(
+      sensor: sensor,
+      bugunKayitliAdim: bugun.adim,
+      bugunBaslangic: bugun.adimBaslangic,
+      bugunSonSensor: bugun.adimSonSensor,
+      dunSonSensor: dunSon,
+    );
+
+    _sonOkunanAdim = sonuc.adim;
+    _sonBaslangic = sonuc.baslangic;
+    _sonSensor = sensor;
 
     // Ekrandaki sayı her adımda güncellenir.
-    veri.canliAdimGuncelle(adim);
+    veri.canliAdimGuncelle(sonuc.adim);
 
-    // Firestore'a her adımda yazmamak için: 20 adımda ya da 1 dakikada bir.
-    final azDegisti = (adim - _sonYazilanAdim).abs() < 20;
+    // Günün ilk okuması ya da telefon yeniden başlaması hemen yazılır;
+    // aksi halde bir sonraki adımda eski başlangıç okunup hesap şaşar.
+    // Normal adımlarda Firestore'a 20 adımda ya da 1 dakikada bir yazılır.
+    final azDegisti = (sonuc.adim - _sonYazilanAdim).abs() < 20;
     final yakinZamanda = simdi.difference(_sonYazmaZamani).inSeconds < 60;
-    if (azDegisti && yakinZamanda) return;
+    if (!sonuc.baslangicDegisti && azDegisti && yakinZamanda) return;
 
-    _sonYazilanAdim = adim;
+    _sonYazilanAdim = sonuc.adim;
     _sonYazmaZamani = simdi;
+    _sonGun = bugunAnahtar;
     veri.gunlukGuncelle(simdi, {
-      'adim': adim,
-      'adimBaslangic': baslangic,
+      'adim': sonuc.adim,
+      'adimBaslangic': sonuc.baslangic,
       'adimSonSensor': sensor,
     });
   }

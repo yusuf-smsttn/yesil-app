@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/moduller/saglik/saglik_modulu.dart';
 import 'package:yesil_app/servisler/adim_servisi.dart';
+import 'package:yesil_app/servisler/bildirim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
@@ -31,6 +32,9 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
     final izin = await adimServisi.izinIsteVeBaslat();
     if (!mounted) return;
     setState(() => _adimIzni = izin);
+    if (izin && (veri.kullanici?.hedefBildirim ?? true)) {
+      bildirimServisi.izinIste();
+    }
     if (!izin) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -145,11 +149,38 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
                               child: const Text('Adım sayarı aç'),
                             )
                           else
-                            const Text(
-                              'Adımlar telefonun sensöründen gelir. '
-                              'Emülatörde sensör yoktur.',
-                              style:
-                                  TextStyle(color: Colors.white70, fontSize: 12),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (_adimIzni == true)
+                                  Container(
+                                    margin: const EdgeInsets.only(bottom: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: const Text(
+                                      'Adım sensörü aktif',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                const Text(
+                                  'Adımlar telefonun sensöründen gelir. '
+                                  'Emülatörde sensör yoktur.',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
                             ),
                         ],
                       ),

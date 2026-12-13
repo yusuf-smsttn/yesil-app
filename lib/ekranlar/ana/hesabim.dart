@@ -366,6 +366,22 @@ class HesabimEkrani extends StatelessWidget {
                         if (acik) bildirimServisi.izinIste();
                       },
                     ),
+                    SwitchListTile(
+                      secondary: const IkonDairesi(
+                        ikon: Icons.emoji_events_outlined,
+                        renk: Renkler.saglik,
+                        boyut: 36,
+                      ),
+                      title: const Text('Hedef ve kazanım bildirimleri'),
+                      subtitle: const Text(
+                        'Günlük adım, su hedefi ve orman seviyesi bildirimi',
+                      ),
+                      value: k.hedefBildirim,
+                      onChanged: (acik) {
+                        veri.kullaniciGuncelle({'hedefBildirim': acik});
+                        if (acik) bildirimServisi.izinIste();
+                      },
+                    ),
                     _AyarSatiri(
                       ikon: Icons.menu_book_rounded,
                       renk: Renkler.gonullu,

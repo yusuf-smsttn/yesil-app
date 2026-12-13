@@ -3,14 +3,18 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_veri;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Kan bağışı hatırlatma bildirimi.
-///
-/// Son bağıştan sonraki bekleme süresi (erkekte 90, kadında 120 gün) dolunca
-/// o günün saat 10.00'unda telefona bildirim gelir. Bildirim telefonun
-/// alarm sistemine kurulduğu için uygulama kapalıyken de çalışır.
+import 'package:yesil_app/yardimci.dart';
+
+/// Yerel bildirimler:
+/// 1. Kan bağışı hatırlatması (bekleme süresi dolduğu gün saat 10.00'da)
+/// 2. Günlük adım hedefi, günlük su hedefi ve Yaşam Ormanı seviye atlama
+///    bildirimleri (günde / seviyede en fazla bir kez).
 class BildirimServisi {
   static const _kanBildirimNo = 1;
   static const _denemeBildirimNo = 2;
+  static const _adimBildirimNo = 3;
+  static const _suBildirimNo = 4;
+  static const _ormanBildirimNo = 5;
 
   static const _kanKanali = AndroidNotificationDetails(
     'kan_hatirlatma',
@@ -20,20 +24,33 @@ class BildirimServisi {
     priority: Priority.high,
   );
 
+  static const _hedefKanali = AndroidNotificationDetails(
+    'hedef_bildirimleri',
+    'Hedef ve kazanım bildirimleri',
+    channelDescription:
+        'Günlük adım, su hedefi ve Yaşam Ormanı seviye atlama bildirimleri.',
+    importance: Importance.high,
+    priority: Priority.high,
+  );
+
   final _eklenti = FlutterLocalNotificationsPlugin();
   bool _hazir = false;
 
-  /// Şu an kurulu hatırlatmanın zamanı. Aynı zamanı tekrar kurmamak için.
+  /// Şu an kurulu kan hatırlatmasının zamanı. Aynı zamanı tekrar kurmamak için.
   DateTime? _kurulanZaman;
   bool _ilkAyar = true;
+
+  /// Aynı gün içinde aynı hedef bildirimini tekrarlamamak için.
+  String? _adimBildirilenGun;
+  String? _suBildirilenGun;
 
   Future<void> _baslat() async {
     if (_hazir) return;
     tz_veri.initializeTimeZones();
     await _eklenti.initialize(
-      settings: InitializationSettings(
+      settings: const InitializationSettings(
         // android/app/src/main/res/drawable/ic_bildirim.xml (beyaz yaprak)
-        android: const AndroidInitializationSettings('ic_bildirim'),
+        android: AndroidInitializationSettings('ic_bildirim'),
       ),
     );
     _hazir = true;
@@ -75,15 +92,71 @@ class BildirimServisi {
         title: 'Kan bağışı yapabilirsin',
         body: 'Son bağışından bu yana gereken süre doldu. '
             'Uygunluk kararını Kızılay hekimi verir.',
-        // tz.local, initializeTimeZones sonrasında UTC'dir. Cihaz saatiyle
-        // hesaplanan an aynı kalır, yalnızca UTC olarak ifade edilir.
         scheduledDate: tz.TZDateTime.from(zaman, tz.local),
         notificationDetails: const NotificationDetails(android: _kanKanali),
-        // Tam dakikasında olması gerekmiyor. Bu kip ek izin istemez.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     } catch (hata) {
       debugPrint('Kan hatırlatması kurulamadı: $hata');
+    }
+  }
+
+  /// Günlük adım hedefine ulaşıldığında günde bir kez bildirim gönderir.
+  Future<void> adimHedefiBildir({
+    required int adim,
+    required double km,
+    required double co2Kg,
+  }) async {
+    final bugun = gunAnahtari(DateTime.now());
+    if (_adimBildirilenGun == bugun) return;
+    _adimBildirilenGun = bugun;
+    await _anlikGoster(
+      id: _adimBildirimNo,
+      baslik: 'Günlük adım hedefine ulaştın!',
+      icerik: 'Bugün ${sayiYaz(adim)} adımı geçtin '
+          '(≈ ${sayiYaz(km, ondalik: 1)} km, ${sayiYaz(co2Kg, ondalik: 2)} kg CO2 önlendi).',
+    );
+  }
+
+  /// Günlük su hedefine ulaşıldığında günde bir kez bildirim gönderir.
+  Future<void> suHedefiBildir({required int hedefMl}) async {
+    final bugun = gunAnahtari(DateTime.now());
+    if (_suBildirilenGun == bugun) return;
+    _suBildirilenGun = bugun;
+    await _anlikGoster(
+      id: _suBildirimNo,
+      baslik: 'Günlük su hedefine ulaştın!',
+      icerik: 'Bugün ${sayiYaz(hedefMl)} ml su içerek vücuduna iyi baktın.',
+    );
+  }
+
+  /// Yaşam Ormanı yeni bir seviyeye geçtiğinde bildirim gönderir.
+  Future<void> seviyeAtladiBildir({
+    required int seviyeNo,
+    required String seviyeAdi,
+  }) async {
+    await _anlikGoster(
+      id: _ormanBildirimNo,
+      baslik: 'Yaşam Ormanın büyüdü!',
+      icerik: 'Seviye $seviyeNo: $seviyeAdi aşamasına ulaştın.',
+    );
+  }
+
+  Future<void> _anlikGoster({
+    required int id,
+    required String baslik,
+    required String icerik,
+  }) async {
+    try {
+      await _baslat();
+      await _eklenti.show(
+        id: id,
+        title: baslik,
+        body: icerik,
+        notificationDetails: const NotificationDetails(android: _hedefKanali),
+      );
+    } catch (hata) {
+      debugPrint('Bildirim gönderilemedi: $hata');
     }
   }
 
@@ -103,10 +176,12 @@ class BildirimServisi {
     }
   }
 
-  /// Çıkış yapılınca bu hesabın hatırlatması kaldırılır.
+  /// Çıkış yapılınca bu hesabın hatırlatması ve günlük bildirim durumu temizlenir.
   Future<void> hepsiniKaldir() async {
     _kurulanZaman = null;
     _ilkAyar = true;
+    _adimBildirilenGun = null;
+    _suBildirilenGun = null;
     if (!_hazir) return;
     await _eklenti.cancelAll();
   }
