@@ -143,6 +143,8 @@ class VeriDeposu extends ChangeNotifier {
       yuruyusKm: g.yuruyusKm,
       bisikletKm: g.bisikletKm,
       toplutasimaKm: g.toplutasimaKm,
+      adimHedefBildirildi: g.adimHedefBildirildi,
+      suHedefBildirildi: g.suHedefBildirildi,
     );
   }
 

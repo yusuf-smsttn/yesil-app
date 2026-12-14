@@ -77,16 +77,19 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
 
     if (!k.hedefBildirim || !veri.gunlukYuklendi) return;
 
+    final simdi = DateTime.now();
     final b = veri.bugun;
-    if (k.adimHedefi > 0 && b.adim >= k.adimHedefi) {
+    if (k.adimHedefi > 0 && b.adim >= k.adimHedefi && !b.adimHedefBildirildi) {
       final km = b.adim * k.adimUzunlugu / 1000;
+      veri.gunlukGuncelle(simdi, {'adimHedefBildirildi': true});
       bildirimServisi.adimHedefiBildir(
         adim: b.adim,
         km: km,
         co2Kg: km * arabaKatsayisi,
       );
     }
-    if (k.suHedefiMl > 0 && b.suMl >= k.suHedefiMl) {
+    if (k.suHedefiMl > 0 && b.suMl >= k.suHedefiMl && !b.suHedefBildirildi) {
+      veri.gunlukGuncelle(simdi, {'suHedefBildirildi': true});
       bildirimServisi.suHedefiBildir(hedefMl: k.suHedefiMl);
     }
 

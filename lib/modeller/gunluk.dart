@@ -15,6 +15,11 @@ class Gunluk {
   final double bisikletKm;
   final double toplutasimaKm;
 
+  /// Aynı gün içinde uygulama kapatılıp tekrar açılınca hedef bildirimi
+  /// yeniden gitmesin diye Firestore'da saklanır.
+  final bool adimHedefBildirildi;
+  final bool suHedefBildirildi;
+
   const Gunluk({
     this.adim = 0,
     this.adimBaslangic,
@@ -23,6 +28,8 @@ class Gunluk {
     this.yuruyusKm = 0,
     this.bisikletKm = 0,
     this.toplutasimaKm = 0,
+    this.adimHedefBildirildi = false,
+    this.suHedefBildirildi = false,
   });
 
   factory Gunluk.haritadan(Map<String, dynamic> d) {
@@ -34,6 +41,8 @@ class Gunluk {
       yuruyusKm: (d['yuruyusKm'] as num?)?.toDouble() ?? 0,
       bisikletKm: (d['bisikletKm'] as num?)?.toDouble() ?? 0,
       toplutasimaKm: (d['toplutasimaKm'] as num?)?.toDouble() ?? 0,
+      adimHedefBildirildi: d['adimHedefBildirildi'] as bool? ?? false,
+      suHedefBildirildi: d['suHedefBildirildi'] as bool? ?? false,
     );
   }
 
