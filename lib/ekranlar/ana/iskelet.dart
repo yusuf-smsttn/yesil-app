@@ -93,6 +93,7 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
       bildirimServisi.suHedefiBildir(hedefMl: k.suHedefiMl);
     }
 
+    if (!veri.hepsiYuklendi) return;
     final guncelSeviye = seviyeBul(toplamPuan(veri));
     if (_oncekiSeviye != null && guncelSeviye.no > _oncekiSeviye!) {
       bildirimServisi.seviyeAtladiBildir(

@@ -30,10 +30,18 @@ class VeriDeposu extends ChangeNotifier {
   SigaraAyar? sigara;
   Map<String, Gunluk> gunlukler = {};
 
-  /// gunluk koleksiyonu Firestore'dan en az bir kez geldi mi? Adım servisi
-  /// bunu bekler. Beklemezse bugünkü adımı bilmeden sayacı 0'dan başlatır
-  /// ve kayıtlı adımın üzerine 0 yazar.
+  /// gunluk, kayitlar ve sigara akışları Firestore'dan en az bir kez geldi mi?
   bool gunlukYuklendi = false;
+  bool kayitlarYuklendi = false;
+  bool sigaraYuklendi = false;
+
+  /// Dört akış da en az bir kez yüklendiyse true. Açılış sırasında eksik
+  /// veriyle yanlış seviye atlama bildirimi gitmesini önler.
+  bool get hepsiYuklendi =>
+      kullaniciYuklendi &&
+      kayitlarYuklendi &&
+      sigaraYuklendi &&
+      gunlukYuklendi;
 
   /// Sensörden gelen anlık adım. Firestore'a 20 adımda bir yazılıyor, ekran
   /// ise bu değeri gösteriyor. Böylece ekrandaki sayı her adımda artıyor.
@@ -78,12 +86,18 @@ class VeriDeposu extends ChangeNotifier {
         .snapshots()
         .listen((sorgu) {
       kayitlar = sorgu.docs.map(Kayit.belgeden).toList();
+      if (!sorgu.metadata.isFromCache || sorgu.docs.isNotEmpty) {
+        kayitlarYuklendi = true;
+      }
       notifyListeners();
     }));
 
     _abonelikler.add(_sigaraBelgesi.snapshots().listen((belge) {
       final d = belge.data();
       sigara = d == null ? null : SigaraAyar.haritadan(d);
+      if (!belge.metadata.isFromCache || belge.exists) {
+        sigaraYuklendi = true;
+      }
       notifyListeners();
     }));
 
@@ -115,6 +129,8 @@ class VeriDeposu extends ChangeNotifier {
     sigara = null;
     gunlukler = {};
     gunlukYuklendi = false;
+    kayitlarYuklendi = false;
+    sigaraYuklendi = false;
     canliAdim = null;
     _canliAdimGunu = null;
     // tema burada sıfırlanmıyor: durdur() ekran kapanırken çağrılıyor ve o
