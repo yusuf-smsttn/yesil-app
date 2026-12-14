@@ -6,6 +6,7 @@ import '../../widgetlar/ortak.dart';
 import '../../widgetlar/uygulama_basligi.dart';
 import 'kayit.dart';
 import 'sifre.dart';
+import 'tanitim.dart';
 
 class GirisEkrani extends StatefulWidget {
   const GirisEkrani({super.key});
@@ -217,6 +218,11 @@ class _GirisEkraniState extends State<GirisEkrani> {
                       ),
                     ),
                   ],
+                ),
+                TextButton.icon(
+                  onPressed: () => _ac(const TanitimEkrani()),
+                  icon: const Icon(Icons.explore_outlined, size: 17),
+                  label: const Text('Yeşil Yaşam nasıl çalışır?'),
                 ),
               ],
             ),

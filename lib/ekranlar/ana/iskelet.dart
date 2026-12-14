@@ -73,6 +73,7 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
 
     final tarih = k.kanHatirlatma ? sonrakiUygunTarih(veri) : null;
     bildirimServisi.kanHatirlatmasiAyarla(tarih);
+    bildirimServisi.gunlukHatirlatmaAyarla(k.gunlukHatirlatma);
 
     if (!k.hedefBildirim || !veri.gunlukYuklendi) return;
 

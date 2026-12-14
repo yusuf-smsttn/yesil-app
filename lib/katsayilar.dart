@@ -195,9 +195,9 @@ const kaynaklar = <Kaynak>[
     'https://yerel-haberler.haberturk.com/ankara-haberleri/alo-171-sigarayi-birakmak-isteyenleri-bir-yil-boyunca-yakindan-takip-ediyor-40517772',
   ),
   Kaynak(
-    'Bağışlar arası süre (90 / 120 gün)',
-    'Acıbadem, kan bağışı rehberi',
-    'https://www.acibadem.com.tr/hayat/kan-bagisi-yapmadan-bu-rehberi-okuyun/',
+    'Bağışlar arası süre (erkek 90 gün / yılda 4, kadın 120 gün / yılda 3)',
+    'Türk Kızılay, kanver.org',
+    'https://www.kanver.org/',
   ),
   Kaynak(
     'Yıllık sınır ve bağış sonrası dikkat edilecekler',

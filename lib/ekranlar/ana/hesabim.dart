@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/ekranlar/giris/ilk_kurulum.dart';
+import 'package:yesil_app/ekranlar/giris/tanitim.dart';
 import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/servisler/auth_servisi.dart';
@@ -381,6 +382,33 @@ class HesabimEkrani extends StatelessWidget {
                         veri.kullaniciGuncelle({'hedefBildirim': acik});
                         if (acik) bildirimServisi.izinIste();
                       },
+                    ),
+                    SwitchListTile(
+                      secondary: const IkonDairesi(
+                        ikon: Icons.alarm_rounded,
+                        renk: Renkler.esya,
+                        boyut: 36,
+                      ),
+                      title: const Text('Günlük akşam hatırlatması'),
+                      subtitle: const Text(
+                        'Her gün saat 20.00\'da su ve kayıt hatırlatması',
+                      ),
+                      value: k.gunlukHatirlatma,
+                      onChanged: (acik) {
+                        veri.kullaniciGuncelle({'gunlukHatirlatma': acik});
+                        if (acik) bildirimServisi.izinIste();
+                      },
+                    ),
+                    _AyarSatiri(
+                      ikon: Icons.explore_outlined,
+                      renk: Renkler.ana,
+                      baslik: 'Uygulama rehberi',
+                      altYazi: '3 adımda Yeşil Yaşam nasıl çalışır?',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TanitimEkrani(),
+                        ),
+                      ),
                     ),
                     _AyarSatiri(
                       ikon: Icons.menu_book_rounded,

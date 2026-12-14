@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/ekranlar/rapor/aylik_rapor.dart';
+import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/moduller/esya/esya_modulu.dart';
+import 'package:yesil_app/moduller/geri_donusum/geri_donusum_modulu.dart';
 import 'package:yesil_app/moduller/geri_donusum/geri_donusum_sayfasi.dart';
 import 'package:yesil_app/moduller/kan/kan_sayfasi.dart';
 import 'package:yesil_app/moduller/moduller.dart';
+import 'package:yesil_app/moduller/saglik/saglik_modulu.dart';
 import 'package:yesil_app/moduller/sigara/sigara_sayfasi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
@@ -30,6 +33,20 @@ class KazanimlarEkrani extends StatelessWidget {
         final bagis = veri.modulKayitlari('kan').length;
         final esya = const EsyaModulu().toplamEsya(veri);
         final para = veri.sigara?.birikenPara ?? 0;
+
+        // Tüm modüllerdeki birleşik çevresel etki: geri dönüşüm + ulaşım CO2,
+        // atık yağ/pil ile korunan su ve yere atılmayan izmarit.
+        final adimUzunlugu = veri.kullanici?.adimUzunlugu ?? 0.75;
+        var ulasimCo2 = 0.0;
+        for (final g in veri.gunlukler.values) {
+          ulasimCo2 += gunlukOnlenenCo2(g, adimUzunlugu);
+        }
+        final genelCo2 = toplamCo2(veri) + ulasimCo2;
+        var korunanSu = 0.0;
+        for (final k in veri.modulKayitlari('geri_donusum')) {
+          korunanSu += k.miktar * atikTuruBul(k.tur).suLitre;
+        }
+        final izmarit = veri.sigara?.icilmeyenSigara ?? 0;
 
         return SafeArea(
           child: ListView(
@@ -87,6 +104,12 @@ class KazanimlarEkrani extends StatelessWidget {
               const SizedBox(height: 16),
               OrmanKarti(puan: toplamPuan(veri)),
               const SizedBox(height: 14),
+              _CevreselEtkiKarti(
+                co2Kg: genelCo2,
+                korunanSuLitre: korunanSu,
+                izmarit: izmarit,
+              ),
+              const SizedBox(height: 14),
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
@@ -134,6 +157,109 @@ class KazanimlarEkrani extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _CevreselEtkiKarti extends StatelessWidget {
+  final double co2Kg;
+  final double korunanSuLitre;
+  final int izmarit;
+
+  const _CevreselEtkiKarti({
+    required this.co2Kg,
+    required this.korunanSuLitre,
+    required this.izmarit,
+  });
+
+  String _suMetni(double litre) {
+    if (litre >= 1000000) {
+      return '${sayiYaz(litre / 1000000, ondalik: 1)}M L';
+    }
+    if (litre >= 1000) {
+      return '${sayiYaz(litre / 1000, ondalik: 0)}B L';
+    }
+    return '${sayiYaz(litre)} L';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Kart(
+      yariCap: 24,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const IkonDairesi(
+                ikon: Icons.public_rounded,
+                renk: Renkler.ana,
+                boyut: 36,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Toplam Çevresel Etkin',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                    Text(
+                      'Geri dönüşüm, ulaşım ve sigarasız yaşamın birleşimi',
+                      style: TextStyle(fontSize: 11, color: solukRenk(context)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            decoration: BoxDecoration(
+              color: icKutuRengi(context),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SayiKutusu(
+                      deger: '${sayiYaz(co2Kg, ondalik: 1)} kg',
+                      etiket: 'önlenen CO2e',
+                      renk: Renkler.geriDonusum,
+                      ortala: true,
+                    ),
+                  ),
+                  VerticalDivider(width: 1, color: kenarRengi(context)),
+                  Expanded(
+                    child: SayiKutusu(
+                      deger: _suMetni(korunanSuLitre),
+                      etiket: 'korunan su',
+                      renk: Renkler.saglik,
+                      ortala: true,
+                    ),
+                  ),
+                  VerticalDivider(width: 1, color: kenarRengi(context)),
+                  Expanded(
+                    child: SayiKutusu(
+                      deger: sayiYaz(izmarit),
+                      etiket: 'atılmayan izmarit',
+                      renk: Renkler.ana,
+                      ortala: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

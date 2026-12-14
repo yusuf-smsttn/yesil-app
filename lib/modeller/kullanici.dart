@@ -23,6 +23,9 @@ class Kullanici {
   /// Günlük adım, su ve Yaşam Ormanı seviye bildirimleri gelsin mi
   final bool hedefBildirim;
 
+  /// Her akşam 20.00'da su ve iyilik kaydı hatırlatması gelsin mi
+  final bool gunlukHatirlatma;
+
   const Kullanici({
     this.ad = '',
     this.eposta = '',
@@ -36,6 +39,7 @@ class Kullanici {
     this.tema = 'sistem',
     this.kanHatirlatma = true,
     this.hedefBildirim = true,
+    this.gunlukHatirlatma = false,
   });
 
   factory Kullanici.haritadan(Map<String, dynamic> d) {
@@ -52,6 +56,7 @@ class Kullanici {
       tema: d['tema'] as String? ?? 'sistem',
       kanHatirlatma: d['kanHatirlatma'] as bool? ?? true,
       hedefBildirim: d['hedefBildirim'] as bool? ?? true,
+      gunlukHatirlatma: d['gunlukHatirlatma'] as bool? ?? false,
     );
   }
 

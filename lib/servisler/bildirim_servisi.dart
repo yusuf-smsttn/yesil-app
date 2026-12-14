@@ -15,6 +15,7 @@ class BildirimServisi {
   static const _adimBildirimNo = 3;
   static const _suBildirimNo = 4;
   static const _ormanBildirimNo = 5;
+  static const _gunlukBildirimNo = 6;
 
   static const _kanKanali = AndroidNotificationDetails(
     'kan_hatirlatma',
@@ -39,6 +40,7 @@ class BildirimServisi {
   /// Şu an kurulu kan hatırlatmasının zamanı. Aynı zamanı tekrar kurmamak için.
   DateTime? _kurulanZaman;
   bool _ilkAyar = true;
+  bool? _gunlukKurulu;
 
   /// Aynı gün içinde aynı hedef bildirimini tekrarlamamak için.
   String? _adimBildirilenGun;
@@ -176,10 +178,42 @@ class BildirimServisi {
     }
   }
 
+  /// Her akşam saat 20.00'da su, adım ve iyilik kaydı için nazik hatırlatma.
+  Future<void> gunlukHatirlatmaAyarla(bool acik) async {
+    if (_gunlukKurulu == acik) return;
+    _gunlukKurulu = acik;
+
+    try {
+      await _baslat();
+      await _eklenti.cancel(id: _gunlukBildirimNo);
+      if (!acik) return;
+
+      final simdi = DateTime.now();
+      var hedef = DateTime(simdi.year, simdi.month, simdi.day, 20);
+      if (!hedef.isAfter(simdi.add(const Duration(minutes: 1)))) {
+        hedef = hedef.add(const Duration(days: 1));
+      }
+
+      await _eklenti.zonedSchedule(
+        id: _gunlukBildirimNo,
+        title: 'Günün özetini ekledin mi?',
+        body: 'Bugün içtiğin suyu, adımlarını veya geri dönüşüm teslimini '
+            'kaydetmeyi unutma.',
+        scheduledDate: tz.TZDateTime.from(hedef, tz.local),
+        notificationDetails: const NotificationDetails(android: _hedefKanali),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (hata) {
+      debugPrint('Günlük hatırlatma kurulamadı: $hata');
+    }
+  }
+
   /// Çıkış yapılınca bu hesabın hatırlatması ve günlük bildirim durumu temizlenir.
   Future<void> hepsiniKaldir() async {
     _kurulanZaman = null;
     _ilkAyar = true;
+    _gunlukKurulu = null;
     _adimBildirilenGun = null;
     _suBildirilenGun = null;
     if (!_hazir) return;
