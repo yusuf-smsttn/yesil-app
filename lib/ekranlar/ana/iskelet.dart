@@ -88,9 +88,16 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
         co2Kg: km * arabaKatsayisi,
       );
     }
-    if (k.suHedefiMl > 0 && b.suMl >= k.suHedefiMl && !b.suHedefBildirildi) {
-      veri.gunlukGuncelle(simdi, {'suHedefBildirildi': true});
-      bildirimServisi.suHedefiBildir(hedefMl: k.suHedefiMl);
+    if (k.suHedefiMl > 0) {
+      if (b.suMl >= k.suHedefiMl && !b.suHedefBildirildi) {
+        veri.gunlukGuncelle(simdi, {'suHedefBildirildi': true});
+        bildirimServisi.suHedefiBildir(hedefMl: k.suHedefiMl);
+      } else if (b.suMl < k.suHedefiMl && b.suHedefBildirildi) {
+        // Su hedefin altına indirilirse ya da hedef yükseltilirse bayrak
+        // sıfırlanır; tekrar hedefe ulaşınca bildirim yeniden gider.
+        veri.gunlukGuncelle(simdi, {'suHedefBildirildi': false});
+        bildirimServisi.suHedefSifirla();
+      }
     }
 
     if (!veri.hepsiYuklendi) return;

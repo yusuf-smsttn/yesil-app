@@ -132,6 +132,12 @@ class BildirimServisi {
     );
   }
 
+  /// Su miktarı hedefin altına düşürülürse tekrar ulaşıldığında bildirim
+  /// gidebilmesi için bellek bayrağını temizler.
+  void suHedefSifirla() {
+    _suBildirilenGun = null;
+  }
+
   /// Yaşam Ormanı yeni bir seviyeye geçtiğinde bildirim gönderir.
   Future<void> seviyeAtladiBildir({
     required int seviyeNo,
