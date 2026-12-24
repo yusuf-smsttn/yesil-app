@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/cizim.dart';
@@ -64,10 +65,10 @@ class _KrizEkraniState extends State<KrizEkrani> {
 
   String get _evreAlt {
     if (_evre == 0) {
-      return 'Diyaframın aşağı iner, akciğerlerin temiz oksijenle dolar (4 sn)';
+      return 'Burnundan yavaşça nefes al (4 sn)';
     }
-    if (_evre == 1) return 'Omuzlarını gevşet ve sakinliği hisset (4 sn)';
-    return 'Tüm gerginliği nefesinle birlikte dışarı bırak (4 sn)';
+    if (_evre == 1) return 'Omuzlarını gevşet (4 sn)';
+    return 'Ağzından yavaşça ver (4 sn)';
   }
 
   /// Ekrandaki 3 öneri kartı. Üçüncüsü kullanıcının birikimine göre değişir.
@@ -78,14 +79,14 @@ class _KrizEkraniState extends State<KrizEkrani> {
       const _Oneri(
         Icons.water_drop_rounded,
         'Su iç',
-        'Büyük bir bardak soğuk su iç: el-ağız alışkanlığını meşgul eder ve '
-            'istek dalgasını hızla sakinleştirir.',
+        'Bir bardak soğuk su iç. İrlanda sağlık kurumu HSE, istek gelince '
+            'soğuk su içmeyi öneriyor.',
       ),
       const _Oneri(
         Icons.timer_rounded,
-        '3 dakika kuralı',
-        'İçme isteği dalga gibi yükselir ve 3-5 dakika içinde kendiliğinden '
-            'düşer. Sadece bu sayacın bitmesini bekle.',
+        'Bekle',
+        'Bir içme isteği genelde 3-5 dakikada geçer (HSE). Bu sayacın '
+            'bitmesini bekle.',
       ),
       _Oneri(
         Icons.flag_rounded,
@@ -239,11 +240,10 @@ class _KrizEkraniState extends State<KrizEkrani> {
 
               // --------------------------------------- 3 etkili adım
               Text(
-                'ŞU AN YAPABİLECEĞİN 3 ETKİLİ ADIM',
+                'Şu an yapabileceklerin',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
                   color: solukRenk(context),
                 ),
               ),
@@ -275,7 +275,7 @@ class _KrizEkraniState extends State<KrizEkrani> {
                               adimlar[i].baslik,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: _seciliAdim == i ? Colors.white : null,
                               ),
@@ -311,6 +311,10 @@ class _KrizEkraniState extends State<KrizEkrani> {
               onPressed: () => telefonAc('171'),
               icon: const Icon(Icons.phone_rounded, size: 18),
               label: const Text('ALO 171 Sigara Bırakma Hattını ara'),
+            ),
+            TextButton(
+              onPressed: () => baglantiAc(kaynakHse.adres),
+              child: const Text('Kaynak: HSE'),
             ),
           ],
         ),
