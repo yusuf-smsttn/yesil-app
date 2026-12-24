@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'package:yesil_app/servisler/saglik_baglantisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/yardimci.dart';
 
@@ -36,6 +37,13 @@ import 'package:yesil_app/yardimci.dart';
     // yeni sensör adımları üzerine eklenir.
     baslangicDegisti = true;
     baslangic = -bugunKayitliAdim;
+  }
+
+  // Sayı gün içinde geriye gitmez. Health Connect'ten daha yüksek bir toplam
+  // geldiyse başlangıç ona göre kaydırılır, yeni adımlar üstüne eklenir.
+  if (sensor - baslangic < bugunKayitliAdim) {
+    baslangic = sensor - bugunKayitliAdim;
+    baslangicDegisti = true;
   }
 
   final adim = sensor - baslangic;
@@ -113,6 +121,34 @@ class AdimServisi {
     }
   }
 
+  /// Health Connect'teki toplamı okur. Uygulamanın saydığından fazlaysa
+  /// (örneğin uygulama kapalıyken atılan adımlar kaçtıysa) o toplam yazılır.
+  /// [gecmisDahil] true ise son 7 günün eksik adımları da tamamlanır.
+  Future<void> saglikBaglantisindanOku({bool gecmisDahil = false}) async {
+    if (!veri.gunlukYuklendi || !await saglikBaglantisi.izinVarMi()) return;
+
+    final simdi = DateTime.now();
+    final bugun = sadeceGun(simdi);
+    final toplam = await saglikBaglantisi.adimToplami(bugun, simdi);
+    if (toplam > veri.bugun.adim) {
+      veri.canliAdimGuncelle(toplam);
+      veri.gunlukGuncelle(simdi, {'adim': toplam});
+      // Eldeki son okuma artık eski: hemenKaydet() onu yazıp sayıyı geri
+      // düşürmesin. Sıradaki sensör okuması yeni toplamın üstünden devam eder.
+      _sonOkunanAdim = null;
+    }
+    if (!gecmisDahil) return;
+
+    for (var i = 1; i <= 7; i++) {
+      final gun = DateTime(bugun.year, bugun.month, bugun.day - i);
+      final ertesi = DateTime(gun.year, gun.month, gun.day + 1);
+      final adim = await saglikBaglantisi.adimToplami(gun, ertesi);
+      if (adim > veri.gunluk(gun).adim) {
+        veri.gunlukGuncelle(gun, {'adim': adim});
+      }
+    }
+  }
+
   /// Uygulama arka plana geçerken çağrılır. 20 adım filtresine takılıp henüz
   /// yazılmamış son okumayı hemen Firestore'a kaydeder.
   void hemenKaydet() {
@@ -182,7 +218,7 @@ class AdimServisi {
 
     final sonuc = gunlukAdimHesapla(
       sensor: sensor,
-      bugunKayitliAdim: bugun.adim,
+      bugunKayitliAdim: veri.bugun.adim,
       bugunBaslangic: bugun.adimBaslangic,
       bugunSonSensor: bugun.adimSonSensor,
       dunSonSensor: dunSon,
