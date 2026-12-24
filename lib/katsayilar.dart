@@ -5,7 +5,7 @@ import 'package:yesil_app/yardimci.dart';
 /// Uygulamadaki hesapların dayandığı sabit değerler ve kaynakları.
 
 /// Hesabım > Hakkında'da görünen sürüm. pubspec.yaml ile aynı olmalı.
-const uygulamaSurumu = '1.1.0';
+const uygulamaSurumu = '1.1.1';
 
 // ---------------------------------------------------------------------------
 // Geri dönüşüm türleri (EPA WARM ve Çevre ve Şehircilik Bakanlığı)
