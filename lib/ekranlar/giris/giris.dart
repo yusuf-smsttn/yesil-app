@@ -87,12 +87,11 @@ class _GirisEkraniState extends State<GirisEkrani> {
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: const Text(
-                            'GÜVENLİ OTURUM',
+                            'Güvenli oturum',
                             style: TextStyle(
                               color: Renkler.adacayiPastel,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.7,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -123,7 +122,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Yeşil Yaşam ile sağlık ve iyilik yolculuğuna devam et.',
+                                  'Kayıtların ve ormanın seni bekliyor.',
                                   style: TextStyle(
                                     color: Renkler.adacayiPastel,
                                     fontSize: 12,

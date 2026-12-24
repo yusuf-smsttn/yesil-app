@@ -18,29 +18,28 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
 
   static const _adimlar = [
     (
-      rozet: 'DOĞAYA VE KENDİNE İYİ BAK',
-      baslik: 'Küçük Adımlarla Büyük İyilikler Biriktir',
+      rozet: 'Doğa ve sen',
+      baslik: 'Günlük alışkanlıklarını tek yerde tut',
       aciklama: 'Sigarasız günlerini, günlük su ve adım hedeflerini, '
-          'geri dönüşüm teslimlerini tek yerde, baskı kurmayan sade bir '
-          'asistanla takip et.',
+          'geri dönüşüm teslimlerini ve depozito iadelerini takip et.',
       ikon: Icons.eco_rounded,
       renk: Renkler.ana,
     ),
     (
-      rozet: 'TOPLUMSAL DAYANIŞMA',
-      baslik: 'Kan Bağışı, Paylaşım ve Gönüllülük',
+      rozet: 'Toplum',
+      baslik: 'Kan bağışı, eşya bağışı ve gönüllülük',
       aciklama: 'Kızılay aralığına göre sonraki kan bağışı tarihini takip et, '
-          'hatırlatma al; kullanmadığın kitap ve eşyaları yeni sahipleriyle '
-          'buluştur.',
+          'hatırlatma al. Bağışladığın eşyaları ve gönüllü çalışmalarını '
+          'kaydet.',
       ikon: Icons.volunteer_activism_rounded,
       renk: Renkler.kan,
     ),
     (
-      rozet: 'ŞEFFAF KAZANIMLAR',
-      baslik: 'Somut Etkini Gör ve Raporla',
-      aciklama: 'Önlediğin CO2 miktarını, 10 aşamalı Yaşam Ormanı gelişimini '
-          've 12 aylık istatistiğini incele; tek dokunuşla aylık PDF raporunu '
-          'paylaş.',
+      rozet: 'Kazanımlar',
+      baslik: 'Ormanın büyüsün, raporunu al',
+      aciklama: 'Her katkı Yaşam Ormanına puan ekler, 20 seviyenin her birinde '
+          'resme yeni bir şey gelir. Önlediğin CO2 ve aylık PDF rapor da '
+          'Kazanımlar sekmesinde.',
       ikon: Icons.forest_rounded,
       renk: Renkler.saglik,
     ),
