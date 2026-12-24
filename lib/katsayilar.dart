@@ -4,6 +4,9 @@ import 'package:yesil_app/yardimci.dart';
 
 /// Uygulamadaki hesapların dayandığı sabit değerler ve kaynakları.
 
+/// Hesabım > Hakkında'da görünen sürüm. pubspec.yaml ile aynı olmalı.
+const uygulamaSurumu = '1.1.0';
+
 // ---------------------------------------------------------------------------
 // Geri dönüşüm türleri (EPA WARM ve Çevre ve Şehircilik Bakanlığı)
 // ---------------------------------------------------------------------------
@@ -21,6 +24,13 @@ class AtikTuru {
   final double suLitre;
   final String kaynak;
 
+  /// Tek bir boş içecek ambalajı: adı, hacmi ve ağırlığı (g). Yalnız adetle
+  /// sayılabilen türlerde dolu (alüminyum kutu, PET şişe, cam şişe).
+  /// Ağırlıklar Ball/Sphera yaşam döngüsü raporu, Tablo 5'ten.
+  final String adetBirimi;
+  final String adetHacmi;
+  final double adetGram;
+
   const AtikTuru({
     required this.id,
     required this.ad,
@@ -29,24 +39,25 @@ class AtikTuru {
     this.co2Katsayisi = 0,
     this.suLitre = 0,
     this.kaynak = '',
+    this.adetBirimi = '',
+    this.adetHacmi = '',
+    this.adetGram = 0,
   });
+
+  double get adetKg => adetGram / 1000;
+  bool get adetleSayilir => adetGram > 0;
 
   /// Formda ve listede gösterilen etki cümlesi.
   String etkiMetni(double miktar) {
     if (co2Katsayisi > 0) {
-      return '${sayiYaz(miktar * co2Katsayisi, ondalik: 1)} kg CO2e önlendi';
+      return '${co2Yaz(miktar * co2Katsayisi)} CO2e önlendi';
     }
     if (suLitre > 0) {
       return '${sayiYaz(miktar * suLitre)} litre suyun kirlenmesi önlendi';
     }
-    return '${sayiYaz(miktar, ondalik: 1)} $birim teslim edildi';
+    return '${kisaSayi(miktar)} $birim teslim edildi';
   }
 }
-
-/// 0,5 litrelik bir PET şişenin ağırlığı (kg). NIH NEMS, 500 mL PET şişe
-/// için 13,3-26 g aralığı veriyor. Burada aralığın ortası, yaklaşık 20 g
-/// kullanılıyor. Formda "şişe" seçilince adet bu değerle kiloya çevrilir.
-const petSisesiKg = 0.020;
 
 const atikTurleri = <AtikTuru>[
   AtikTuru(
@@ -56,6 +67,9 @@ const atikTurleri = <AtikTuru>[
     ikon: Icons.inventory_2,
     co2Katsayisi: 10.06,
     kaynak: 'EPA WARM v16',
+    adetBirimi: 'kutu',
+    adetHacmi: '0,33 L',
+    adetGram: 9.43,
   ),
   AtikTuru(
     id: 'kagit',
@@ -72,6 +86,9 @@ const atikTurleri = <AtikTuru>[
     ikon: Icons.local_drink,
     co2Katsayisi: 1.25,
     kaynak: 'EPA WARM v13',
+    adetBirimi: 'şişe',
+    adetHacmi: '0,5 L',
+    adetGram: 20,
   ),
   AtikTuru(
     id: 'cam',
@@ -80,6 +97,9 @@ const atikTurleri = <AtikTuru>[
     ikon: Icons.wine_bar,
     co2Katsayisi: 0.31,
     kaynak: 'EPA WARM v16',
+    adetBirimi: 'şişe',
+    adetHacmi: '0,25 L',
+    adetGram: 170,
   ),
   AtikTuru(
     id: 'yag',
@@ -107,6 +127,17 @@ const atikTurleri = <AtikTuru>[
 
 AtikTuru atikTuruBul(String id) =>
     atikTurleri.firstWhere((t) => t.id == id, orElse: () => atikTurleri.first);
+
+// ---------------------------------------------------------------------------
+// Depozito iadesi (DOA). 1 Temmuz 2026'dan beri depozito işaretli boş pet, cam
+// ve alüminyum içecek ambalajı iade noktasına verilince ambalaj başına
+// 1 TL geri alınıyor.
+// ---------------------------------------------------------------------------
+
+const depozitoTutari = 1.0;
+
+/// Gerçek iade noktalarının haritalı listesi. Uygulamadan bu sayfa açılır.
+const iadeNoktasiAdresi = 'https://doa.gov.tr/ambalaj-iadesi-nereye-yapilir';
 
 // ---------------------------------------------------------------------------
 // Teslim noktaları. Gerçek bir liste bulunana kadar örnek veri.
@@ -183,22 +214,47 @@ class Kaynak {
   const Kaynak(this.konu, this.ad, this.adres);
 }
 
+// Düğmelerden de açılan kaynakların kendi adı var. Listedeki sırası değişse
+// bile düğme doğru sayfayı açar.
+const kaynakWho = Kaynak(
+  'Sigara bırakma sonrası iyileşme çizelgesi',
+  'WHO, Health benefits of smoking cessation',
+  'https://www.who.int/news-room/q-a-detail/health-benefits-of-smoking-cessation',
+);
+
+const kaynakHse = Kaynak(
+  'İçme isteğinin süresi (3-5 dakika) ve baş etme yolları',
+  'HSE İrlanda, Cravings and withdrawal',
+  'https://www.hse.ie/living-well/quit-smoking/get-help-to-quit/cravings-withdrawal/',
+);
+
+const kaynakKizilay = Kaynak(
+  'Bağışlar arası süre (erkek 90 gün / yılda 4, kadın 120 gün / yılda 3)',
+  'Türk Kızılay, kanver.org',
+  'https://www.kanver.org/',
+);
+
+const kaynakUlasim = Kaynak(
+  'Ulaşım CO2 katsayıları (DESNZ 2026)',
+  'greencalculus, Carbon footprint of transport',
+  'https://greencalculus.com/guides/carbon-footprint-of-transport/',
+);
+
+const kaynakDoa = Kaynak(
+  'Depozitolu ambalajlar ve iade noktaları',
+  'DOA, Ambalaj iadesi nereye yapılır?',
+  iadeNoktasiAdresi,
+);
+
 const kaynaklar = <Kaynak>[
-  Kaynak(
-    'Sigara bırakma sonrası iyileşme çizelgesi',
-    'WHO, Health benefits of smoking cessation',
-    'https://www.who.int/news-room/q-a-detail/health-benefits-of-smoking-cessation',
-  ),
+  kaynakWho,
+  kaynakHse,
   Kaynak(
     'ALO 171 Sigara Bırakma Danışma Hattı',
     'Habertürk, ALO 171 haberi',
     'https://yerel-haberler.haberturk.com/ankara-haberleri/alo-171-sigarayi-birakmak-isteyenleri-bir-yil-boyunca-yakindan-takip-ediyor-40517772',
   ),
-  Kaynak(
-    'Bağışlar arası süre (erkek 90 gün / yılda 4, kadın 120 gün / yılda 3)',
-    'Türk Kızılay, kanver.org',
-    'https://www.kanver.org/',
-  ),
+  kaynakKizilay,
   Kaynak(
     'Yıllık sınır ve bağış sonrası dikkat edilecekler',
     'Hacettepe Halk Sağlığı, kan bağışı broşürü',
@@ -230,13 +286,20 @@ const kaynaklar = <Kaynak>[
     'https://webdosya.csb.gov.tr/db/malatya/haberler/sifir-atik--8230-17759-20190207160318.pdf',
   ),
   Kaynak(
-    'Ulaşım CO2 katsayıları (DESNZ 2026)',
-    'greencalculus, Carbon footprint of transport',
-    'https://greencalculus.com/guides/carbon-footprint-of-transport/',
+    'Boş kutu ve şişe ağırlıkları (Tablo 5)',
+    'Sphera, Ball için içecek ambalajı yaşam döngüsü raporu',
+    'https://www.ball.com/getattachment/bfddd3a9-4afd-4d84-85b8-caec0b7fc5fd/EU-Regional-report-excerpt-of-Ball-Comparative-LCA-report.pdf',
   ),
   Kaynak(
     '0,5 litrelik PET şişenin ağırlığı (13,3-26 g)',
     'NIH NEMS, PET Water Bottle Impact',
     'https://nems.nih.gov/sustain/Pages/PETWaterBottleImpact.aspx',
   ),
+  kaynakDoa,
+  Kaynak(
+    'Depozito tutarı (ambalaj başına 1 TL)',
+    'NTV, 1 şişe 1 TL bugün devreye girdi',
+    'https://www.ntv.com.tr/ntvpara/1-sise-1-tl-bugun-devreye-girdi-1730890',
+  ),
+  kaynakUlasim,
 ];

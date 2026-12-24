@@ -41,6 +41,16 @@ class YesilApp extends StatelessWidget {
         theme: acikTema,
         darkTheme: koyuTema,
         themeMode: temaModu(secim),
+        // Takvim gibi hazır pencerelerin yazıları da Türkçe olsun.
+        locale: const Locale('tr', 'TR'),
+        supportedLocales: const [Locale('tr', 'TR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        // Telefonda yazı boyutu çok büyütülürse kartlar taşmasın diye
+        // büyütme 1,3 katla sınırlı.
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: child!,
+        ),
         home: const OturumKapisi(),
       ),
     );

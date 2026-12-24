@@ -3,6 +3,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Tarih, sayı ve bağlantı işleri için küçük yardımcı fonksiyonlar.
 
+/// Dart'ın toLowerCase ve toUpperCase metotları Türkçe i/ı ayrımını bilmiyor
+/// ("İ" yanlış küçülür, "i" noktasız büyür). Önce bu harfler çevriliyor.
+String kucukHarf(String s) =>
+    s.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
+
+String buyukHarf(String s) =>
+    s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+
 /// Günlük belgelerin anahtarı: 2026-12-10
 String gunAnahtari(DateTime t) => DateFormat('yyyy-MM-dd').format(t);
 
@@ -45,6 +53,19 @@ String sayiYaz(num sayi, {int ondalik = 0}) => NumberFormat.decimalPatternDigits
 /// Kullanıcının yazdığı "2,5" ya da "2.5" gibi sayıları okur.
 double? sayiOku(String metin) =>
     double.tryParse(metin.trim().replaceAll(',', '.'));
+
+/// Sayıyı metin kutusuna ve kayıt satırına uygun yazar: 2.0 -> "2",
+/// 2.5 -> "2,5". sayiYaz'dan farkı, gereksiz ondalığı yazmaması.
+String kisaSayi(double sayi) {
+  if (sayi == sayi.roundToDouble()) return sayi.round().toString();
+  return sayi.toString().replaceAll('.', ',');
+}
+
+/// Önlenen CO2'yi yazar. 1 kilodan azsa gram olarak: "94 g", "2,5 kg".
+String co2Yaz(double kg) {
+  if (kg > 0 && kg < 1) return '${(kg * 1000).round()} g';
+  return '${sayiYaz(kg, ondalik: 1)} kg';
+}
 
 /// Kalan süreyi okunur hale getirir: "3 gün", "5 saat", "12 dakika".
 String sureYaz(Duration sure) {
