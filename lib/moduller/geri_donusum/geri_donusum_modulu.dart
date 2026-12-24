@@ -43,8 +43,8 @@ class GeriDonusumModulu extends Modul {
   @override
   int puan(Kayit kayit, VeriDeposu v) {
     if (kayit.qrIle) return 3;
-    final elle = v.ayniGunKayitlari(kayit).where((k) => !k.qrIle).length;
-    return elle < gunlukElleSinir ? 3 : 0;
+    final elle = v.ayniGunKayitlari(kayit).where((k) => !k.qrIle);
+    return VeriDeposu.puanToplami(elle) < 3 * gunlukElleSinir ? 3 : 0;
   }
 
   @override
