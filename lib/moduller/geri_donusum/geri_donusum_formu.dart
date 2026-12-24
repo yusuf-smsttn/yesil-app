@@ -5,20 +5,27 @@ import 'package:yesil_app/modeller/kayit.dart';
 import 'package:yesil_app/moduller/geri_donusum/geri_donusum_modulu.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
+import 'package:yesil_app/widgetlar/ortak.dart';
 import 'package:yesil_app/yardimci.dart';
 
-/// Geri dönüşüm teslim formu: tür, miktar ve teslim noktası.
+/// Geri dönüşüm teslim formu: tür, miktar, tarih ve teslim noktası.
 /// QR ile açıldıysa nokta sabitlenir ve kayıt "doğrulanmış" sayılır.
+/// [depozitolu] ile açılırsa depozito iadesi seçili gelir.
+/// [duzenlenen] verilirse yeni kayıt açılmaz, o kayıt değiştirilir.
 class GeriDonusumFormu extends StatefulWidget {
   final String? baslangicTuru;
   final String? noktaId;
   final bool qrIle;
+  final bool depozitolu;
+  final Kayit? duzenlenen;
 
   const GeriDonusumFormu({
     super.key,
     this.baslangicTuru,
     this.noktaId,
     this.qrIle = false,
+    this.depozitolu = false,
+    this.duzenlenen,
   });
 
   @override
@@ -31,18 +38,42 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
   final _not = TextEditingController();
   late String _tur;
   String? _noktaId;
+  DateTime _tarih = DateTime.now();
 
-  /// Plastik ambalajda miktar şişe adediyle mi giriliyor?
-  bool _siseIle = false;
+  /// Kayıt QR ile mi doğrulandı? Düzenlemede eski kaydın değeri korunur.
+  bool _qrIle = false;
+
+  /// Miktar kilo yerine kutu ya da şişe adediyle mi giriliyor?
+  bool _adetle = false;
+
+  /// Depozito iadesi mi? Öyleyse miktar her zaman adettir.
+  bool _depozitolu = false;
 
   @override
   void initState() {
     super.initState();
+    final eski = widget.duzenlenen;
+    if (eski != null) {
+      final tur = atikTuruBul(eski.tur);
+      _tur = tur.id;
+      _miktar.text = kisaSayi(eski.miktar);
+      _not.text = eski.not;
+      _tarih = eski.tarih;
+      _noktaId = noktaBul(eski.noktaId)?.id;
+      _qrIle = eski.qrIle;
+      _adetle = tur.adetleSayilir && eski.birim == tur.adetBirimi;
+      _depozitolu = eski.depozito > 0;
+      return;
+    }
+
+    _qrIle = widget.qrIle;
+    _depozitolu = widget.depozitolu;
+    _adetle = widget.depozitolu;
     final nokta = noktaBul(widget.noktaId);
     _noktaId = nokta?.id;
     final istenen = widget.baslangicTuru;
     if (nokta == null) {
-      _tur = istenen ?? atikTurleri.first.id;
+      _tur = istenen ?? (widget.depozitolu ? 'plastik' : atikTurleri.first.id);
     } else if (istenen != null && nokta.turler.contains(istenen)) {
       _tur = istenen;
     } else {
@@ -51,22 +82,6 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
     }
   }
 
-  /// Listede gösterilecek türler. QR ile açıldıysa yalnız o noktanın kabul
-  /// ettikleri, değilse hepsi.
-  List<AtikTuru> _secilebilirTurler() {
-    final nokta = widget.qrIle ? noktaBul(widget.noktaId) : null;
-    if (nokta == null) return atikTurleri;
-    final liste = <AtikTuru>[];
-    for (final t in atikTurleri) {
-      if (nokta.turler.contains(t.id)) liste.add(t);
-    }
-    return liste;
-  }
-
-  /// Girilen miktarın kilo karşılığı. Şişe seçildiyse adet x 0,02 kg.
-  double _kiloKarsiligi(double miktar) =>
-      _siseIle ? miktar * petSisesiKg : miktar;
-
   @override
   void dispose() {
     _miktar.dispose();
@@ -74,33 +89,75 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
     super.dispose();
   }
 
+  /// Listede gösterilecek türler. QR'da yalnız o noktanın kabul ettikleri,
+  /// depozitoda yalnız şişe ve kutular.
+  List<AtikTuru> _secilebilirTurler() {
+    final nokta = _qrIle ? noktaBul(_noktaId) : null;
+    return atikTurleri.where((t) {
+      if (_depozitolu && !t.adetleSayilir) return false;
+      return nokta == null || nokta.turler.contains(t.id);
+    }).toList();
+  }
+
+  void _turDegisti(String? id) {
+    if (id == null) return;
+    setState(() {
+      _tur = id;
+      if (!atikTuruBul(id).adetleSayilir) {
+        _adetle = false;
+        _depozitolu = false;
+      }
+    });
+  }
+
+  void _depozitoDegisti(bool acik) {
+    setState(() {
+      _depozitolu = acik;
+      if (acik) _adetle = true;
+    });
+  }
+
+  String? _miktarKontrol(String? metin) {
+    final sayi = sayiOku(metin ?? '');
+    if (sayi == null || sayi <= 0) return 'Sıfırdan büyük bir miktar yaz.';
+    if (sayi > 500) return 'Tek kayıtta en fazla 500 girilebilir.';
+    if (_adetle && sayi != sayi.roundToDouble()) {
+      return 'Adet tam sayı olmalı.';
+    }
+    return null;
+  }
+
   void _kaydet() {
     if (!_formKey.currentState!.validate()) return;
     final tur = atikTuruBul(_tur);
+    final miktar = sayiOku(_miktar.text)!;
     const modul = GeriDonusumModulu();
 
-    // QR ile doğrulanan teslim her zaman puan alır. Elle girişte günde
-    // en fazla 5 teslim puan kazandırır, sonrası kaydedilir ama puansızdır.
-    final puanAlir = widget.qrIle ||
-        bugunElleTeslim(veri) < GeriDonusumModulu.gunlukElleSinir;
-
     final kayit = Kayit(
+      id: widget.duzenlenen?.id,
       modul: modul.id,
-      tarih: DateTime.now(),
+      tarih: _tarih,
       tur: tur.id,
-      miktar: sayiOku(_miktar.text)!,
-      birim: _siseIle ? 'şişe' : tur.birim,
+      miktar: miktar,
+      birim: _adetle ? tur.adetBirimi : tur.birim,
       noktaId: _noktaId,
-      qrIle: widget.qrIle,
+      qrIle: _qrIle,
       not: _not.text.trim(),
+      depozito: _depozitolu ? miktar * depozitoTutari : 0,
     );
-    veri.kayitEkle(kayit.puanIle(puanAlir ? modul.puan(kayit) : 0));
+    final puan = modul.puan(kayit, veri);
+    if (widget.duzenlenen == null) {
+      veri.kayitEkle(kayit.puanIle(puan));
+    } else {
+      veri.kayitYaz(kayit.puanIle(puan));
+    }
 
-    final etki = tur.etkiMetni(_kiloKarsiligi(kayit.miktar));
-    final mesaj = puanAlir
-        ? etki
-        : '$etki · Günlük 5 elle giriş puan sınırına ulaşıldı, kayıt yine de '
-            'eklendi.';
+    var mesaj = tur.etkiMetni(_adetle ? miktar * tur.adetKg : miktar);
+    if (_depozitolu) mesaj += ' · ${paraYaz(kayit.depozito)} geri aldın';
+    if (puan == 0) {
+      mesaj += ' · O gün elle girilen 5 teslimin puanı doldu, kayıt puansız '
+          'eklendi.';
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(mesaj)),
     );
@@ -111,12 +168,15 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
   Widget build(BuildContext context) {
     final tur = atikTuruBul(_tur);
     final miktar = sayiOku(_miktar.text) ?? 0;
-    final qrNoktasi = widget.qrIle ? noktaBul(widget.noktaId) : null;
+    final qrNoktasi = _qrIle ? noktaBul(_noktaId) : null;
     final secilebilir = _secilebilirTurler();
+    final aciklama = TextStyle(fontSize: 12, color: solukRenk(context));
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Geri dönüşüm teslimi'),
+        title: Text(
+          widget.duzenlenen == null ? 'Geri dönüşüm teslimi' : 'Kaydı düzenle',
+        ),
       ),
       body: SafeArea(
         child: Form(
@@ -125,31 +185,12 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
             padding: const EdgeInsets.all(20),
             children: [
               if (qrNoktasi != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Renkler.geriDonusum.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.verified, color: Renkler.geriDonusum),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text('QR ile doğrulandı: ${qrNoktasi.ad}'),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Bu nokta şunları kabul ediyor: '
-                  '${secilebilir.map((t) => t.ad).join(', ')}.',
-                  style: TextStyle(fontSize: 12, color: solukRenk(context)),
-                ),
+                _qrBilgisi(qrNoktasi, secilebilir),
                 const SizedBox(height: 16),
               ],
               DropdownButtonFormField<String>(
+                // Tür listesi değişince kutu yeniden kurulsun diye key veriliyor.
+                key: ValueKey('tur-$_depozitolu'),
                 initialValue: _tur,
                 isExpanded: true,
                 decoration: alanStili('Atık türü', tur.ikon),
@@ -157,45 +198,54 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
                   for (final t in secilebilir)
                     DropdownMenuItem(value: t.id, child: Text(t.ad)),
                 ],
-                onChanged: (deger) {
-                  if (deger == null) return;
-                  setState(() {
-                    _tur = deger;
-                    // Şişe seçeneği yalnız plastikte var.
-                    if (deger != 'plastik') _siseIle = false;
-                  });
-                },
+                onChanged: _turDegisti,
               ),
-              const SizedBox(height: 12),
-              // Plastikte miktar kiloyla ya da şişe sayısıyla girilebilir.
-              if (_tur == 'plastik') ...[
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Kilo')),
-                    ButtonSegment(value: true, label: Text('Şişe (0,5 L)')),
-                  ],
-                  selected: {_siseIle},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => setState(() => _siseIle = s.first),
+              if (tur.adetleSayilir) ...[
+                const SizedBox(height: 4),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Depozito iadesi'),
+                  subtitle: const Text(
+                    'Depozito işaretli ambalaj, tanesi 1 TL',
+                  ),
+                  value: _depozitolu,
+                  onChanged: _depozitoDegisti,
                 ),
-                const SizedBox(height: 12),
+                if (!_depozitolu)
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(value: false, label: Text(tur.birim)),
+                      ButtonSegment(
+                        value: true,
+                        label: Text('${tur.adetBirimi} (${tur.adetHacmi})'),
+                      ),
+                    ],
+                    selected: {_adetle},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) =>
+                        setState(() => _adetle = s.first),
+                  ),
               ],
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _miktar,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: alanStili('Miktar', Icons.scale).copyWith(
-                  suffixText: _siseIle ? 'şişe' : tur.birim,
+                  suffixText: _adetle ? tur.adetBirimi : tur.birim,
                 ),
                 onChanged: (_) => setState(() {}),
-                validator: (m) {
-                  final s = sayiOku(m ?? '');
-                  if (s == null || s <= 0) return 'Sıfırdan büyük bir miktar yaz.';
-                  return null;
-                },
+                validator: _miktarKontrol,
               ),
-              const SizedBox(height: 12),
-              if (qrNoktasi == null)
+              const SizedBox(height: 4),
+              // QR ile doğrulanan teslimin günü değiştirilemez.
+              if (!_qrIle)
+                TarihSatiri(
+                  tarih: _tarih,
+                  onSecildi: (gun) => setState(() => _tarih = gun),
+                ),
+              if (!_qrIle && !_depozitolu) ...[
+                const SizedBox(height: 4),
                 DropdownButtonFormField<String?>(
                   initialValue: _noktaId,
                   isExpanded: true,
@@ -213,6 +263,7 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
                   ],
                   onChanged: (deger) => setState(() => _noktaId = deger),
                 ),
+              ],
               const SizedBox(height: 12),
               TextFormField(
                 controller: _not,
@@ -221,21 +272,19 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
               const SizedBox(height: 16),
               if (miktar > 0)
                 Text(
-                  tur.etkiMetni(_kiloKarsiligi(miktar)),
+                  tur.etkiMetni(_adetle ? miktar * tur.adetKg : miktar),
                   style: TextStyle(
                     color: okunurRenk(context, Renkler.geriDonusum),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               if (tur.kaynak.isNotEmpty)
+                Text('Kaynak: ${tur.kaynak}', style: aciklama),
+              if (_adetle)
                 Text(
-                  'Kaynak: ${tur.kaynak}',
-                  style: TextStyle(fontSize: 12, color: solukRenk(context)),
-                ),
-              if (_siseIle)
-                Text(
-                  '1 şişe 20 g sayılır (NIH NEMS: 0,5 L PET şişe 13,3-26 g).',
-                  style: TextStyle(fontSize: 12, color: solukRenk(context)),
+                  '1 ${tur.adetBirimi} (${tur.adetHacmi}) '
+                  '${kisaSayi(tur.adetGram)} g sayılır.',
+                  style: aciklama,
                 ),
               const SizedBox(height: 24),
               FilledButton(
@@ -246,6 +295,28 @@ class _GeriDonusumFormuState extends State<GeriDonusumFormu> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _qrBilgisi(TeslimNoktasi nokta, List<AtikTuru> turler) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Renkler.geriDonusum.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.verified, color: Renkler.geriDonusum),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'QR ile doğrulandı: ${nokta.ad}. Kabul edilenler: '
+              '${turler.map((t) => t.ad).join(', ')}.',
+            ),
+          ),
+        ],
       ),
     );
   }
