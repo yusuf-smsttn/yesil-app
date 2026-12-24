@@ -15,6 +15,7 @@ import 'package:yesil_app/servisler/adim_servisi.dart';
 import 'package:yesil_app/servisler/bildirim_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
+import 'package:yesil_app/widgetlar/seviye_kutlama.dart';
 
 /// Giriş yapıldıktan sonraki kabuk. Veriyi dinlemeye başlar,
 /// ilk kurulum yapılmadıysa kurulum ekranını, yapıldıysa sekmeleri gösterir.
@@ -28,7 +29,15 @@ class UygulamaKabugu extends StatefulWidget {
 
 class _UygulamaKabuguState extends State<UygulamaKabugu>
     with WidgetsBindingObserver {
-  int? _oncekiSeviye;
+  /// Uygulama açıldığından beri ulaşılan en yüksek seviye. Kayıt silinip
+  /// geri alınırsa aynı seviye için ikinci kez kutlama yapılmaz.
+  int? _enYuksekSeviye;
+
+  /// Kutlama penceresi açıkken ikincisi üstüne açılmasın.
+  bool _kutlamaAcik = false;
+
+  /// Health Connect'in geçmiş günleri uygulama açılışında bir kez okunur.
+  bool _gecmisOkundu = false;
 
   // initState: ekran ilk açıldığında bir kez çalışır. Veriyi dinlemeye,
   // adım sayara ve bildirime burada başlanır.
@@ -38,6 +47,7 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
     WidgetsBinding.instance.addObserver(this);
     veri.baslat(widget.uid);
     veri.addListener(_veriDegisti);
+    veri.adimDinleyici.addListener(_adimHedefiKontrol);
     adimServisi.izinVarsaBaslat();
   }
 
@@ -47,6 +57,7 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     veri.removeListener(_veriDegisti);
+    veri.adimDinleyici.removeListener(_adimHedefiKontrol);
     bildirimServisi.hepsiniKaldir();
     adimServisi.durdur();
     veri.durdur();
@@ -54,7 +65,7 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
   }
 
   /// Uygulama arka plana geçerken bekleyen adımları hemen kaydeder,
-  /// tekrar öne geldiğinde adım sensörü aboneliğini tazeler.
+  /// tekrar öne geldiğinde adım sensörünü ve Health Connect'i yeniden okur.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
@@ -62,11 +73,12 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
       adimServisi.hemenKaydet();
     } else if (state == AppLifecycleState.resumed) {
       adimServisi.yenile();
+      adimServisi.saglikBaglantisindanOku();
     }
   }
 
-  /// Veri her değiştiğinde kan hatırlatması güncellenir ve hedef/seviye
-  /// bildirimleri kontrol edilir.
+  /// Veri her değiştiğinde kan hatırlatması güncellenir, hedefler ve seviye
+  /// kontrol edilir.
   void _veriDegisti() {
     final k = veri.kullanici;
     if (k == null) return;
@@ -75,40 +87,72 @@ class _UygulamaKabuguState extends State<UygulamaKabugu>
     bildirimServisi.kanHatirlatmasiAyarla(tarih);
     bildirimServisi.gunlukHatirlatmaAyarla(k.gunlukHatirlatma);
 
-    if (!k.hedefBildirim || !veri.gunlukYuklendi) return;
+    if (veri.gunlukYuklendi && !_gecmisOkundu) {
+      _gecmisOkundu = true;
+      adimServisi.saglikBaglantisindanOku(gecmisDahil: true);
+    }
+    _adimHedefiKontrol();
+    _suHedefiKontrol();
+    _seviyeKontrol(k.hedefBildirim);
+  }
 
-    final simdi = DateTime.now();
+  void _adimHedefiKontrol() {
+    final k = veri.kullanici;
+    if (k == null || !k.hedefBildirim || !veri.gunlukYuklendi) return;
     final b = veri.bugun;
-    if (k.adimHedefi > 0 && b.adim >= k.adimHedefi && !b.adimHedefBildirildi) {
-      final km = b.adim * k.adimUzunlugu / 1000;
-      veri.gunlukGuncelle(simdi, {'adimHedefBildirildi': true});
-      bildirimServisi.adimHedefiBildir(
-        adim: b.adim,
-        km: km,
-        co2Kg: km * arabaKatsayisi,
-      );
+    if (k.adimHedefi <= 0 || b.adim < k.adimHedefi || b.adimHedefBildirildi) {
+      return;
     }
-    if (k.suHedefiMl > 0) {
-      if (b.suMl >= k.suHedefiMl && !b.suHedefBildirildi) {
-        veri.gunlukGuncelle(simdi, {'suHedefBildirildi': true});
-        bildirimServisi.suHedefiBildir(hedefMl: k.suHedefiMl);
-      } else if (b.suMl < k.suHedefiMl && b.suHedefBildirildi) {
-        // Su hedefin altına indirilirse ya da hedef yükseltilirse bayrak
-        // sıfırlanır; tekrar hedefe ulaşınca bildirim yeniden gider.
-        veri.gunlukGuncelle(simdi, {'suHedefBildirildi': false});
-        bildirimServisi.suHedefSifirla();
-      }
-    }
+    final km = b.adim * k.adimUzunlugu / 1000;
+    veri.gunlukGuncelle(DateTime.now(), {'adimHedefBildirildi': true});
+    bildirimServisi.adimHedefiBildir(
+      adim: b.adim,
+      km: km,
+      co2Kg: km * arabaKatsayisi,
+    );
+  }
 
-    if (!veri.hepsiYuklendi) return;
-    final guncelSeviye = seviyeBul(toplamPuan(veri));
-    if (_oncekiSeviye != null && guncelSeviye.no > _oncekiSeviye!) {
-      bildirimServisi.seviyeAtladiBildir(
-        seviyeNo: guncelSeviye.no,
-        seviyeAdi: guncelSeviye.ad,
-      );
+  void _suHedefiKontrol() {
+    final k = veri.kullanici;
+    if (k == null || !k.hedefBildirim || !veri.gunlukYuklendi) return;
+    if (k.suHedefiMl <= 0) return;
+    final b = veri.bugun;
+    if (b.suMl >= k.suHedefiMl && !b.suHedefBildirildi) {
+      veri.gunlukGuncelle(DateTime.now(), {'suHedefBildirildi': true});
+      bildirimServisi.suHedefiBildir(hedefMl: k.suHedefiMl);
+    } else if (b.suMl < k.suHedefiMl && b.suHedefBildirildi) {
+      // Su hedefin altına indirilirse ya da hedef yükseltilirse bayrak
+      // sıfırlanır; tekrar hedefe ulaşınca bildirim yeniden gider.
+      veri.gunlukGuncelle(DateTime.now(), {'suHedefBildirildi': false});
+      bildirimServisi.suHedefSifirla();
     }
-    _oncekiSeviye = guncelSeviye.no;
+  }
+
+  /// Seviye atlandıysa: uygulama açıkken kutlama penceresi, arka plandayken
+  /// bildirim gösterilir.
+  void _seviyeKontrol(bool bildirimAcik) {
+    if (!veri.hepsiYuklendi) return;
+    final puan = toplamPuan(veri);
+    final seviye = toplamSeviye(puan);
+    final onceki = _enYuksekSeviye;
+    if (onceki != null && seviye <= onceki) return;
+    _enYuksekSeviye = seviye;
+    if (onceki == null) return; // uygulama yeni açıldı, atlanan seviye yok
+
+    final onde = WidgetsBinding.instance.lifecycleState ==
+        AppLifecycleState.resumed;
+    if (onde) {
+      // Pencere, o an süren ekran çizimi bittikten sonra açılır.
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted || _kutlamaAcik) return;
+        _kutlamaAcik = true;
+        await seviyeKutlamasiAc(context, puan);
+        _kutlamaAcik = false;
+      });
+    } else if (bildirimAcik) {
+      final s = seviyeBul(puan);
+      bildirimServisi.seviyeAtladiBildir(seviyeNo: s.no, seviyeAdi: s.ad);
+    }
   }
 
   @override
@@ -144,17 +188,27 @@ class _AnaIskeletState extends State<AnaIskelet> {
   // bu yüzden AnaIskelet StatefulWidget ve değişiklik setState ile yapılıyor.
   int _sekme = 0;
 
-  static const _sayfalar = <Widget>[
-    AnaSayfa(),
-    KategorilerEkrani(),
-    KazanimlarEkrani(),
-    HesabimEkrani(),
+  // late: liste ilk kullanıldığında oluşturulur. Ana sayfadaki orman kartı
+  // Kazanımlar sekmesine geçirdiği için setState'e burada ihtiyacı var.
+  late final List<Widget> _sayfalar = [
+    AnaSayfa(onOrman: () => setState(() => _sekme = 2)),
+    const KategorilerEkrani(),
+    const KazanimlarEkrani(),
+    const HesabimEkrani(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _sekme, children: _sayfalar),
+      // IndexedStack dört sekmeyi de açık tutar, yalnız seçileni gösterir.
+      // TickerMode, görünmeyen sekmedeki animasyonları durdurur.
+      body: IndexedStack(
+        index: _sekme,
+        children: [
+          for (var i = 0; i < _sayfalar.length; i++)
+            TickerMode(enabled: i == _sekme, child: _sayfalar[i]),
+        ],
+      ),
       bottomNavigationBar: _AltMenu(
         secili: _sekme,
         onSec: (i) => setState(() => _sekme = i),
@@ -265,7 +319,7 @@ class _AltMenu extends StatelessWidget {
                         child: Text(
                           'Kayıt ekle',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: aktifRenk,
                           ),
@@ -332,7 +386,7 @@ class _SekmeDugmesi extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: secili ? FontWeight.w800 : FontWeight.w600,
                 color: renk,
               ),

@@ -14,6 +14,9 @@ class Kayit {
   final String not;
   final int puan;
 
+  /// Depozitolu ambalaj iadesinde geri alınan para (TL). Diğer kayıtlarda 0.
+  final double depozito;
+
   const Kayit({
     this.id,
     required this.modul,
@@ -25,6 +28,7 @@ class Kayit {
     this.qrIle = false,
     this.not = '',
     this.puan = 0,
+    this.depozito = 0,
   });
 
   /// Aynı kaydın puanı hesaplanmış hali.
@@ -39,6 +43,7 @@ class Kayit {
         qrIle: qrIle,
         not: not,
         puan: yeniPuan,
+        depozito: depozito,
       );
 
   /// Firestore'a yazmak için nesneyi sözlüğe (Map) çevirir.
@@ -53,6 +58,7 @@ class Kayit {
         'qrIle': qrIle,
         'not': not,
         'puan': puan,
+        'depozito': depozito,
       };
 
   /// İsimli yapıcı: Firestore'dan gelen belgeden Kayit nesnesi oluşturur.
@@ -71,6 +77,7 @@ class Kayit {
       qrIle: d['qrIle'] as bool? ?? false,
       not: d['not'] as String? ?? '',
       puan: (d['puan'] as num?)?.toInt() ?? 0,
+      depozito: (d['depozito'] as num?)?.toDouble() ?? 0,
     );
   }
 }

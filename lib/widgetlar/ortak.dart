@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/tema.dart';
+import 'package:yesil_app/yardimci.dart';
 
 /// Uygulamanın her yerinde kullanılan yumuşak kenarlıklı, yuvarlak köşeli kart.
 /// [gecis] verilirse renk geçişli (gradient) kahraman kartı olarak çizilir.
@@ -121,13 +122,18 @@ class SayiKutusu extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            deger,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
-              color: renk,
+          // Sayı değişince eskisi solar, yenisi belirir.
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: Text(
+              deger,
+              key: ValueKey(deger),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+                color: renk,
+              ),
             ),
           ),
         ),
@@ -135,10 +141,10 @@ class SayiKutusu extends StatelessWidget {
         Text(
           etiket,
           textAlign: ortala ? TextAlign.center : TextAlign.start,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w500,
             color: this.renk == Colors.white
                 ? Colors.white.withValues(alpha: 0.8)
@@ -261,11 +267,18 @@ class IlerlemeCubugu extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(yukseklik),
-      child: LinearProgressIndicator(
-        value: deger.clamp(0.0, 1.0),
-        minHeight: yukseklik,
-        color: renk,
-        backgroundColor: renk.withValues(alpha: 0.16),
+      // TweenAnimationBuilder: değer değişince çubuk yeni yerine kayarak
+      // gider. İlk açılışta 0'dan başlar.
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: deger.clamp(0.0, 1.0)),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (context, dolu, _) => LinearProgressIndicator(
+          value: dolu,
+          minHeight: yukseklik,
+          color: renk,
+          backgroundColor: renk.withValues(alpha: 0.16),
+        ),
       ),
     );
   }
@@ -298,7 +311,7 @@ class EtiketRozeti extends StatelessWidget {
       child: Text(
         metin,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           color: dolu ? Colors.white : gosterim,
         ),
@@ -307,62 +320,143 @@ class EtiketRozeti extends StatelessWidget {
   }
 }
 
-/// Silmeden önce onay isteyen pencere.
-Future<bool> silmeOnayi(BuildContext context, String metin) async {
-  final sonuc = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: const Text('Silinsin mi?'),
-      content: Text(metin),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(c).pop(false),
-          child: const Text('Vazgeç'),
+/// Formlardaki tarih satırı. "Değiştir" takvimi açar, seçilen gün [onSecildi]
+/// ile forma geri verilir. Gelecek bir gün seçilemez.
+class TarihSatiri extends StatelessWidget {
+  final String baslik;
+  final DateTime tarih;
+  final ValueChanged<DateTime> onSecildi;
+
+  const TarihSatiri({
+    super.key,
+    this.baslik = 'Tarih',
+    required this.tarih,
+    required this.onSecildi,
+  });
+
+  Future<void> _sec(BuildContext context) async {
+    final secilen = await showDatePicker(
+      context: context,
+      initialDate: tarih,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
+    if (secilen != null) onSecildi(secilen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bugun = gunFarki(tarih, DateTime.now()) == 0;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.event),
+      title: Text(baslik),
+      subtitle: Text(bugun ? 'Bugün, ${tarihYaz(tarih)}' : tarihYaz(tarih)),
+      trailing: Text(
+        'Değiştir',
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: okunurRenk(context, Renkler.ana),
         ),
-        FilledButton(
-          onPressed: () => Navigator.of(c).pop(true),
-          child: const Text('Sil'),
-        ),
-      ],
-    ),
-  );
-  return sonuc ?? false;
+      ),
+      onTap: () => _sec(context),
+    );
+  }
 }
 
-/// Sayı girilen küçük pencere. Vazgeçilirse null döner.
+/// Sayı girilen küçük pencere. Vazgeçilirse null döner. Yazılan sayı
+/// [enAz] ile [enCok] arasında değilse pencere kapanmaz, uyarı gösterir.
 Future<double?> sayiSor(
   BuildContext context, {
   required String baslik,
   required String birim,
   double? baslangic,
-}) async {
-  final kutu = TextEditingController(
-    text: baslangic == null ? '' : baslangic.toString(),
-  );
-  final sonuc = await showDialog<double>(
+  required double enAz,
+  required double enCok,
+}) {
+  return showDialog<double>(
     context: context,
-    builder: (c) => AlertDialog(
-      title: Text(baslik),
+    builder: (_) => _SayiPenceresi(
+      baslik: baslik,
+      birim: birim,
+      baslangic: baslangic,
+      enAz: enAz,
+      enCok: enCok,
+    ),
+  );
+}
+
+class _SayiPenceresi extends StatefulWidget {
+  final String baslik;
+  final String birim;
+  final double? baslangic;
+  final double enAz;
+  final double enCok;
+
+  const _SayiPenceresi({
+    required this.baslik,
+    required this.birim,
+    required this.baslangic,
+    required this.enAz,
+    required this.enCok,
+  });
+
+  @override
+  State<_SayiPenceresi> createState() => _SayiPenceresiState();
+}
+
+class _SayiPenceresiState extends State<_SayiPenceresi> {
+  final _kutu = TextEditingController();
+  String? _hata;
+
+  @override
+  void initState() {
+    super.initState();
+    final ilk = widget.baslangic;
+    if (ilk != null) _kutu.text = kisaSayi(ilk);
+  }
+
+  @override
+  void dispose() {
+    _kutu.dispose();
+    super.dispose();
+  }
+
+  void _tamam() {
+    final sayi = sayiOku(_kutu.text);
+    if (sayi == null || sayi < widget.enAz || sayi > widget.enCok) {
+      setState(() {
+        _hata = '${kisaSayi(widget.enAz)} ile ${kisaSayi(widget.enCok)} '
+            'arasında bir sayı yaz.';
+      });
+      return;
+    }
+    Navigator.of(context).pop(sayi);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.baslik),
       content: TextField(
-        controller: kutu,
+        controller: _kutu,
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(suffixText: birim),
+        decoration: InputDecoration(
+          suffixText: widget.birim,
+          errorText: _hata,
+          errorMaxLines: 2,
+        ),
+        onSubmitted: (_) => _tamam(),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(c).pop(),
+          onPressed: () => Navigator.of(context).pop(),
           child: const Text('Vazgeç'),
         ),
-        FilledButton(
-          onPressed: () {
-            final s = double.tryParse(kutu.text.trim().replaceAll(',', '.'));
-            Navigator.of(c).pop(s);
-          },
-          child: const Text('Tamam'),
-        ),
+        FilledButton(onPressed: _tamam, child: const Text('Tamam')),
       ],
-    ),
-  );
-  return sonuc;
+    );
+  }
 }

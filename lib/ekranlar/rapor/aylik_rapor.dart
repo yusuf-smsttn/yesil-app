@@ -84,6 +84,10 @@ Future<Uint8List> aylikRaporOlustur(
   for (final k in ayinKayitlari) {
     kayitPuani += k.puan;
   }
+  var depozito = 0.0;
+  for (final k in ayinKayitlari) {
+    depozito += k.depozito;
+  }
   final geriDonusumCo2 = co2Toplami(
     ayinKayitlari.where((k) => k.modul == 'geri_donusum').toList(),
   );
@@ -148,7 +152,7 @@ Future<Uint8List> aylikRaporOlustur(
             pw.SizedBox(width: 8),
             _kutu('Kayıtlardan gelen puan', '$kayitPuani'),
             pw.SizedBox(width: 8),
-            _kutu('Yaşam Ormanı', '$puan puan, ${seviye.ad}'),
+            _kutu('Yaşam Ormanı', '$puan puan, seviye ${seviye.no}'),
           ],
         ),
         _baslik('Bu ay'),
@@ -157,8 +161,9 @@ Future<Uint8List> aylikRaporOlustur(
           satirlar: [
             [
               'Geri dönüşümle önlenen CO2',
-              '${sayiYaz(geriDonusumCo2, ondalik: 1)} kg',
+              co2Yaz(geriDonusumCo2),
             ],
+            ['Depozito iadesi', paraYaz(depozito)],
             ['Adım', sayiYaz(adim)],
             ['İçilen su', '${sayiYaz(suMl / 1000, ondalik: 1)} L'],
             [
@@ -167,7 +172,7 @@ Future<Uint8List> aylikRaporOlustur(
             ],
             [
               'Ulaşımda önlenen CO2',
-              '${sayiYaz(ulasimCo2, ondalik: 1)} kg',
+              co2Yaz(ulasimCo2),
             ],
           ],
         ),

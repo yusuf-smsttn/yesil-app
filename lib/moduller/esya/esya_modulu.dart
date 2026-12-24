@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/modeller/kayit.dart';
@@ -5,6 +7,7 @@ import 'package:yesil_app/moduller/basit_modul_sayfasi.dart';
 import 'package:yesil_app/moduller/modul.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
+import 'package:yesil_app/widgetlar/ortak.dart';
 import 'package:yesil_app/yardimci.dart';
 
 const esyaTurleri = <TurBilgisi>[
@@ -40,10 +43,24 @@ class EsyaModulu extends Modul {
 
   @override
   Widget kayitFormu() => const EsyaFormu();
-
-  /// Bağışlanan her eşya 3 puan.
   @override
-  int puan(Kayit kayit) => 3 * kayit.miktar.toInt();
+  Widget duzenlemeFormu(Kayit kayit) => EsyaFormu(duzenlenen: kayit);
+
+  /// Bir günde en fazla bu kadar eşya puan kazandırır. Sınır olmazsa tek
+  /// kayda 100 adet yazıp ormanın yarısı geçilebilirdi.
+  static const gunlukSinir = 5;
+
+  /// Bağışlanan her eşya 3 puan. O gün daha önce girilen eşyalar sınırdan
+  /// düşülür: önce 4, sonra 3 eşya girildiyse ikinci kayıtta 1 eşya sayılır.
+  @override
+  int puan(Kayit kayit, VeriDeposu v) {
+    var kalan = gunlukSinir;
+    for (final k in v.ayniGunKayitlari(kayit)) {
+      kalan -= k.miktar.toInt();
+    }
+    if (kalan <= 0) return 0;
+    return 3 * min(kalan, kayit.miktar.toInt());
+  }
 
   int toplamEsya(VeriDeposu v) {
     var toplam = 0;
@@ -76,7 +93,8 @@ class EsyaModulu extends Modul {
 }
 
 class EsyaFormu extends StatefulWidget {
-  const EsyaFormu({super.key});
+  final Kayit? duzenlenen;
+  const EsyaFormu({super.key, this.duzenlenen});
 
   @override
   State<EsyaFormu> createState() => _EsyaFormuState();
@@ -86,7 +104,19 @@ class _EsyaFormuState extends State<EsyaFormu> {
   final _adet = TextEditingController(text: '1');
   final _nereye = TextEditingController();
   String _tur = esyaTurleri.first.id;
+  DateTime _tarih = DateTime.now();
   String? _hata;
+
+  @override
+  void initState() {
+    super.initState();
+    final eski = widget.duzenlenen;
+    if (eski == null) return;
+    _adet.text = '${eski.miktar.toInt()}';
+    _nereye.text = eski.not;
+    _tur = eski.tur;
+    _tarih = eski.tarih;
+  }
 
   @override
   void dispose() {
@@ -97,20 +127,26 @@ class _EsyaFormuState extends State<EsyaFormu> {
 
   void _kaydet() {
     final adet = int.tryParse(_adet.text.trim());
-    if (adet == null || adet <= 0) {
-      setState(() => _hata = 'Adet sıfırdan büyük bir tam sayı olmalı.');
+    if (adet == null || adet <= 0 || adet > 200) {
+      setState(() => _hata = 'Adet 1 ile 200 arasında bir tam sayı olmalı.');
       return;
     }
     const modul = EsyaModulu();
     final kayit = Kayit(
+      id: widget.duzenlenen?.id,
       modul: modul.id,
-      tarih: DateTime.now(),
+      tarih: _tarih,
       tur: _tur,
       miktar: adet.toDouble(),
       birim: 'adet',
       not: _nereye.text.trim(),
     );
-    veri.kayitEkle(kayit.puanIle(modul.puan(kayit)));
+    final puanli = kayit.puanIle(modul.puan(kayit, veri));
+    if (widget.duzenlenen == null) {
+      veri.kayitEkle(puanli);
+    } else {
+      veri.kayitYaz(puanli);
+    }
     Navigator.of(context).pop();
   }
 
@@ -118,7 +154,9 @@ class _EsyaFormuState extends State<EsyaFormu> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Eşya bağışı'),
+        title: Text(
+          widget.duzenlenen == null ? 'Eşya bağışı' : 'Kaydı düzenle',
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -140,7 +178,12 @@ class _EsyaFormuState extends State<EsyaFormu> {
                   ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            TarihSatiri(
+              tarih: _tarih,
+              onSecildi: (gun) => setState(() => _tarih = gun),
+            ),
+            const SizedBox(height: 8),
             TextField(
               controller: _adet,
               keyboardType: TextInputType.number,
@@ -150,6 +193,12 @@ class _EsyaFormuState extends State<EsyaFormu> {
             TextField(
               controller: _nereye,
               decoration: alanStili('Nereye bağışladın?', Icons.place),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Bir günde en fazla ${EsyaModulu.gunlukSinir} eşya puan '
+              'kazandırır. Fazlası da kaydedilir.',
+              style: TextStyle(fontSize: 12, color: solukRenk(context)),
             ),
             if (_hata != null) ...[
               const SizedBox(height: 12),

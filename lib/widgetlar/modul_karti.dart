@@ -37,11 +37,15 @@ class ModulKarti extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
-          Text(
-            modul.kisaOzet(veri),
-            style: TextStyle(fontSize: 11, color: solukRenk(context)),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          // Sağlık kartındaki adım sayısı yürürken burada tek başına yenilenir.
+          ListenableBuilder(
+            listenable: veri.adimDinleyici,
+            builder: (context, _) => Text(
+              modul.kisaOzet(veri),
+              style: TextStyle(fontSize: 12, color: solukRenk(context)),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),

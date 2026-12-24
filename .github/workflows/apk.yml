@@ -1,0 +1,71 @@
+# main dalına gönderilen her değişiklikte kodu denetler, testleri çalıştırır
+# ve APK derler. pubspec.yaml'daki sürüm daha önce yayımlanmadıysa APK'yı
+# Releases sayfasına koyar.
+name: APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Flutter kurulumu
+        run: |
+          git clone --quiet --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Paketler
+        run: |
+          flutter pub get
+          git diff pubspec.lock
+
+      - name: Kod denetimi
+        run: flutter analyze --no-fatal-infos
+
+      - name: Testler
+        run: flutter test
+
+      - name: İmza anahtarı
+        id: imza
+        env:
+          IMZA_ANAHTARI: ${{ secrets.IMZA_ANAHTARI }}
+        run: |
+          if [ -n "$IMZA_ANAHTARI" ]; then
+            echo "$IMZA_ANAHTARI" | base64 -d > android/imza.jks
+            echo "var=evet" >> "$GITHUB_OUTPUT"
+          else
+            echo "IMZA_ANAHTARI tanımlı değil, APK yayımlanmayacak."
+          fi
+
+      - name: APK derleme
+        run: |
+          flutter build apk --release
+          mv build/app/outputs/flutter-apk/app-release.apk YesilYasam.apk
+
+      - name: Yayımlama
+        if: github.ref == 'refs/heads/main' && steps.imza.outputs.var == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SURUM=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
+          if gh release view "v$SURUM" > /dev/null 2>&1; then
+            echo "v$SURUM zaten yayımlanmış."
+          else
+            gh release create "v$SURUM" YesilYasam.apk \
+              --title "Yeşil Yaşam $SURUM" --notes-file SURUM_NOTLARI.md
+          fi

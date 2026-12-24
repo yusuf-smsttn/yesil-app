@@ -24,7 +24,8 @@ android {
         applicationId = "com.myusuf.yesilyasam"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Health Connect eklentisi en az Android 8.0 (API 26) istiyor.
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -34,11 +35,27 @@ android {
         versionName = flutter.versionName
     }
 
+    // GitHub'da derlenen APK hep aynı anahtarla imzalanır, yoksa telefon yeni
+    // sürümü eskisinin üstüne kurmaz. Anahtar dosyası depoda durmaz, derleme
+    // sırasında GitHub'ın gizli değerinden oluşturulur (.github/workflows).
+    // Dosya gizli olduğu için şifresinin burada yazması sorun değil.
+    val imzaDosyasi = rootProject.file("imza.jks")
+    signingConfigs {
+        if (imzaDosyasi.exists()) {
+            create("yayin") {
+                storeFile = imzaDosyasi
+                storePassword = "yesilyasam"
+                keyAlias = "yesilyasam"
+                keyPassword = "yesilyasam"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Bilgisayarda anahtar yoksa eskisi gibi debug anahtarı kullanılır.
+            val imza = if (imzaDosyasi.exists()) "yayin" else "debug"
+            signingConfig = signingConfigs.getByName(imza)
         }
     }
 }

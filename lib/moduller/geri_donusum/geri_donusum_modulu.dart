@@ -35,17 +35,25 @@ class GeriDonusumModulu extends Modul {
   Widget sayfa() => const GeriDonusumSayfasi();
   @override
   Widget kayitFormu() => const GeriDonusumFormu();
-
   @override
-  int puan(Kayit kayit) => 3;
+  Widget duzenlemeFormu(Kayit kayit) => GeriDonusumFormu(duzenlenen: kayit);
+
+  /// QR ile doğrulanan teslim her zaman 3 puan. Elle girilenlerin günde
+  /// yalnız ilk 5'i puan alır, sonrakiler puansız kaydedilir.
+  @override
+  int puan(Kayit kayit, VeriDeposu v) {
+    if (kayit.qrIle) return 3;
+    final elle = v.ayniGunKayitlari(kayit).where((k) => !k.qrIle).length;
+    return elle < gunlukElleSinir ? 3 : 0;
+  }
 
   @override
   List<Ozet> ozet(VeriDeposu v) {
     final liste = v.modulKayitlari(id);
     return [
       Ozet('${liste.length}', 'teslim'),
-      Ozet('${sayiYaz(buAyinCo2(v), ondalik: 1)} kg', 'bu ay önlenen CO2'),
-      Ozet('${sayiYaz(toplamCo2(v), ondalik: 1)} kg', 'toplam CO2'),
+      Ozet(co2Yaz(buAyinCo2(v)), 'bu ay önlenen CO2'),
+      Ozet(co2Yaz(toplamCo2(v)), 'toplam CO2'),
     ];
   }
 
@@ -66,7 +74,9 @@ class GeriDonusumModulu extends Modul {
   @override
   String kayitAciklamasi(Kayit kayit) {
     final tur = atikTuruBul(kayit.tur);
-    return '${tur.ad} · ${sayiYaz(kayit.miktar, ondalik: 1)} ${kayit.birim}';
+    final metin = '${tur.ad} · ${kisaSayi(kayit.miktar)} ${kayit.birim}';
+    if (kayit.depozito <= 0) return metin;
+    return '$metin · ${paraYaz(kayit.depozito)} iade';
   }
 }
 
@@ -74,15 +84,25 @@ class GeriDonusumModulu extends Modul {
 // Geri dönüşüm hesapları
 // ---------------------------------------------------------------------------
 
-/// Bir teslimde önlenen CO2 = miktar x türün EPA katsayısı
-/// Bir teslimde önlenen CO2 (kg). Katsayılar kilo başına olduğu için PET
-/// şişe adetle girildiyse önce kiloya çevrilir (1 şişe = 0,02 kg).
+/// Bir teslimde önlenen CO2 (kg) = miktar x türün EPA katsayısı.
+/// Katsayılar kilo başına olduğu için adetle girilen kutu ve şişeler önce
+/// kiloya çevrilir (1 PET şişe = 0,02 kg).
 double kayitCo2(Kayit k) {
+  final tur = atikTuruBul(k.tur);
   var miktar = k.miktar;
-  if (k.birim == 'şişe') {
-    miktar = miktar * petSisesiKg;
+  if (tur.adetleSayilir && k.birim == tur.adetBirimi) {
+    miktar = miktar * tur.adetKg;
   }
-  return miktar * atikTuruBul(k.tur).co2Katsayisi;
+  return miktar * tur.co2Katsayisi;
+}
+
+/// Depozitolu ambalajlardan geri alınan toplam para (TL).
+double toplamDepozito(VeriDeposu v) {
+  var toplam = 0.0;
+  for (final k in v.modulKayitlari('geri_donusum')) {
+    toplam += k.depozito;
+  }
+  return toplam;
 }
 
 List<Kayit> buAyinTeslimleri(VeriDeposu v) {
@@ -106,12 +126,3 @@ double buAyinCo2(VeriDeposu v) => co2Toplami(buAyinTeslimleri(v));
 
 double toplamCo2(VeriDeposu v) =>
     co2Toplami(v.modulKayitlari('geri_donusum'));
-
-/// Bugün elle (QR'sız) girilen teslim sayısı.
-int bugunElleTeslim(VeriDeposu v) {
-  final bugun = DateTime.now();
-  return v
-      .modulKayitlari('geri_donusum')
-      .where((k) => !k.qrIle && gunFarki(k.tarih, bugun) == 0)
-      .length;
-}

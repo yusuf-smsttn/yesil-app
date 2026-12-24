@@ -211,7 +211,7 @@ class _CevreselEtkiKarti extends StatelessWidget {
                     ),
                     Text(
                       'Geri dönüşüm, ulaşım ve sigarasız yaşamın birleşimi',
-                      style: TextStyle(fontSize: 11, color: solukRenk(context)),
+                      style: TextStyle(fontSize: 12, color: solukRenk(context)),
                     ),
                   ],
                 ),
@@ -227,10 +227,11 @@ class _CevreselEtkiKarti extends StatelessWidget {
             ),
             child: IntrinsicHeight(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: SayiKutusu(
-                      deger: '${sayiYaz(co2Kg, ondalik: 1)} kg',
+                      deger: co2Yaz(co2Kg),
                       etiket: 'önlenen CO2e',
                       renk: Renkler.geriDonusum,
                       ortala: true,
@@ -292,7 +293,7 @@ class _OzetKarti extends StatelessWidget {
           Text(
             baslik,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w800,
               color: okunurRenk(context, renk),
             ),
@@ -312,7 +313,7 @@ class _OzetKarti extends StatelessWidget {
             aciklama,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: solukRenk(context)),
+            style: TextStyle(fontSize: 12, color: solukRenk(context)),
           ),
         ],
       ),

@@ -48,6 +48,11 @@ class VeriDeposu extends ChangeNotifier {
   int? canliAdim;
   String? _canliAdimGunu;
 
+  /// Her adımda haber veren küçük dinleyici. Adım sayısını gösteren birkaç
+  /// yazı bunu dinler. Böylece yürürken bütün ekranlar değil, yalnız o
+  /// yazılar yeniden çizilir.
+  final adimDinleyici = ValueNotifier<int>(0);
+
   /// Hesabım > Görünüm seçimi. main.dart bunu dinleyip temayı değiştirir.
   final tema = ValueNotifier<String>('sistem');
 
@@ -143,6 +148,17 @@ class VeriDeposu extends ChangeNotifier {
   List<Kayit> modulKayitlari(String modulId) =>
       kayitlar.where((k) => k.modul == modulId).toList();
 
+  /// Aynı modülde aynı güne girilmiş diğer kayıtlar. Günlük puan sınırları
+  /// buna göre hesaplanır. Düzenlenen kaydın kendisi listeye girmez.
+  List<Kayit> ayniGunKayitlari(Kayit kayit) {
+    return kayitlar.where((k) {
+      final kendisi = kayit.id != null && k.id == kayit.id;
+      return !kendisi &&
+          k.modul == kayit.modul &&
+          gunFarki(k.tarih, kayit.tarih) == 0;
+    }).toList();
+  }
+
   Gunluk gunluk(DateTime gun) => gunlukler[gunAnahtari(gun)] ?? const Gunluk();
 
   /// Bugünün değerleri. Sensörden bugüne ait anlık adım geldiyse adım olarak
@@ -164,11 +180,11 @@ class VeriDeposu extends ChangeNotifier {
     );
   }
 
-  /// Adım servisi her sensör okumasında çağırır. Ekranlar hemen yenilenir.
+  /// Adım servisi her sensör okumasında çağırır.
   void canliAdimGuncelle(int adim) {
     canliAdim = adim;
     _canliAdimGunu = gunAnahtari(DateTime.now());
-    notifyListeners();
+    adimDinleyici.value = adim;
   }
 
   // ---------------------------------------------------------------- yazma
@@ -191,6 +207,12 @@ class VeriDeposu extends ChangeNotifier {
 
   void kayitEkle(Kayit kayit) {
     _yaz(_kayitKoleksiyonu.add(kayit.haritaya()));
+  }
+
+  /// Var olan kaydın üzerine yazar. Düzenlemede ve silmeyi geri alırken
+  /// kullanılır: silinen kayıt aynı id ile yeniden yazılır.
+  void kayitYaz(Kayit kayit) {
+    _yaz(_kayitKoleksiyonu.doc(kayit.id).set(kayit.haritaya()));
   }
 
   void kayitSil(String id) {
@@ -234,6 +256,8 @@ class VeriDeposu extends ChangeNotifier {
   void verileriSifirla() {
     if (_uid == null) return;
     _yaz(_silmeListesi().commit());
+    canliAdim = null;
+    _canliAdimGunu = null;
   }
 
   /// Hesap silinirken çağrılır: aktivite verileriyle birlikte kullanıcı

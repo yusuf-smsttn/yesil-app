@@ -71,7 +71,7 @@ class _AylikGrafikState extends State<AylikGrafik> {
             Expanded(
               child: Text(
                 '12 ayın tamamını incele, aya dokun ya da yıl değiştir',
-                style: TextStyle(fontSize: 11, color: solukRenk(context)),
+                style: TextStyle(fontSize: 12, color: solukRenk(context)),
               ),
             ),
             const SizedBox(width: 8),
@@ -159,7 +159,7 @@ class _AylikGrafikState extends State<AylikGrafik> {
                         Text(
                           '${sayilar[i]}',
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: _seciliAy == i + 1
                                 ? ana
@@ -189,7 +189,7 @@ class _AylikGrafikState extends State<AylikGrafik> {
                         Text(
                           _kisaAylar[i],
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: _seciliAy == i + 1
                                 ? FontWeight.w800
                                 : FontWeight.w600,

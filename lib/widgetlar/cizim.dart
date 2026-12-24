@@ -1,9 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-// CustomPainter çizimlerinde (ağaç, akciğer, logo) tekrar eden işlemler.
+// CustomPainter çizimlerinde (orman, akciğer, logo) tekrar eden işlemler.
 // Canvas'a her seferinde Offset, Rect ve Paint nesnesi yazmak yerine bu kısa
 // fonksiyonlar çağrılıyor. Koordinatlar, her çizimin kendi küçük ölçeğinde
 // yazılıyor; çizim sonra canvas.scale ile ekrandaki boyuta büyütülüyor.
+
+/// İçi dolu şekiller için boya.
+Paint dolgu(Color renk) {
+  final boya = Paint();
+  boya.color = renk;
+  return boya;
+}
 
 /// Çizgi çizen boya ("kalem"). Uçları yuvarlak.
 /// yumusakKose isteğe bağlı bir parametre: varsayılan değeri false.
@@ -22,7 +29,7 @@ Paint kalem(Color renk, double kalinlik, {bool yumusakKose = false}) {
 
 /// İçi dolu daire. Merkezi (x, y).
 void daire(Canvas canvas, double x, double y, double yaricap, Color renk) {
-  canvas.drawCircle(Offset(x, y), yaricap, Paint()..color = renk);
+  canvas.drawCircle(Offset(x, y), yaricap, dolgu(renk));
 }
 
 /// (x1, y1) noktasından (x2, y2) noktasına yuvarlak uçlu düz çizgi.
@@ -38,7 +45,7 @@ void cizgi(
   canvas.drawLine(Offset(x1, y1), Offset(x2, y2), kalem(renk, kalinlik));
 }
 
-/// İçi dolu elips (ağacın altındaki gölge). Merkezi (x, y).
+/// İçi dolu elips. Merkezi (x, y).
 void oval(
   Canvas canvas,
   double x,
@@ -52,5 +59,39 @@ void oval(
     width: genislik,
     height: yukseklik,
   );
-  canvas.drawOval(alan, Paint()..color = renk);
+  canvas.drawOval(alan, dolgu(renk));
+}
+
+/// Yarım halka, tepesi yukarıda (gökkuşağının bir rengi).
+void yarimHalka(
+  Canvas canvas,
+  double x,
+  double y,
+  double yaricap,
+  double kalinlik,
+  Color renk,
+) {
+  final alan = Rect.fromCircle(center: Offset(x, y), radius: yaricap);
+  // Açılar radyan: pi'den başlayıp pi kadar dönünce üst yarım çizilir.
+  canvas.drawArc(alan, 3.1416, 3.1416, false, kalem(renk, kalinlik));
+}
+
+/// Yukarıdan aşağıya renk geçişli dikdörtgen (gökyüzü).
+void dikeyGecis(
+  Canvas canvas,
+  double x,
+  double y,
+  double genislik,
+  double yukseklik,
+  Color ust,
+  Color alt,
+) {
+  final alan = Rect.fromLTWH(x, y, genislik, yukseklik);
+  final boya = Paint();
+  boya.shader = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [ust, alt],
+  ).createShader(alan);
+  canvas.drawRect(alan, boya);
 }

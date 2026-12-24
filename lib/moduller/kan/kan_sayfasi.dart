@@ -148,6 +148,7 @@ class KanSayfasi extends StatelessWidget {
               const SizedBox(height: 12),
               Kart(
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: SayiKutusu(
@@ -183,8 +184,8 @@ class KanSayfasi extends StatelessWidget {
               BolumBasligi(
                 'Bağış geçmişi',
                 sag: TextButton(
-                  onPressed: () => baglantiAc(kaynaklar[2].adres),
-                  child: const Text('Kaynaklar'),
+                  onPressed: () => baglantiAc(kaynakKizilay.adres),
+                  child: const Text('Kaynak: Kızılay'),
                 ),
               ),
               Kart(
@@ -196,7 +197,7 @@ class KanSayfasi extends StatelessWidget {
                     : Column(
                         children: [
                           for (final k in bagislar)
-                            KayitSatiri(kayit: k, silinebilir: true),
+                            KayitSatiri(kayit: k, menulu: true),
                         ],
                       ),
               ),

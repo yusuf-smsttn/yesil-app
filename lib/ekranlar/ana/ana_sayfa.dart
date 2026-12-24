@@ -10,13 +10,16 @@ import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/kayit_satiri.dart';
 import 'package:yesil_app/widgetlar/modul_karti.dart';
+import 'package:yesil_app/widgetlar/orman_sahnesi.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
 import 'package:yesil_app/yardimci.dart';
 
 /// Ana sayfa: selamlama + tema geçişi, bu ayın katkı özeti, özelleştirilebilir
 /// odak kartı, iki küçük modül kartı ve son kayıtlar.
 class AnaSayfa extends StatelessWidget {
-  const AnaSayfa({super.key});
+  /// Orman kartına dokununca Kazanımlar sekmesine geçirir.
+  final VoidCallback onOrman;
+  const AnaSayfa({super.key, required this.onOrman});
 
   void _temaGecis(BuildContext context) {
     final yeni = koyuMu(context) ? 'acik' : 'koyu';
@@ -46,13 +49,12 @@ class AnaSayfa extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'YEŞİL YAŞAM ASİSTANI · ${gunVeTarih(DateTime.now()).toUpperCase()}',
+                          gunVeTarih(DateTime.now()),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.7,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
                             color: okunurRenk(context, Renkler.ana),
                           ),
                         ),
@@ -91,8 +93,15 @@ class AnaSayfa extends StatelessWidget {
               _AyOzetiKarti(kayitlar: veri.kayitlar),
               const SizedBox(height: 14),
 
+              // ------------------------------------------- küçük orman kartı
+              _OrmanOzeti(puan: toplamPuan(veri), onTap: onOrman),
+              const SizedBox(height: 14),
+
               // ------------------------------------------------ odak kartı
-              _OdakKarti(modul: odak),
+              ListenableBuilder(
+                listenable: veri.adimDinleyici,
+                builder: (context, _) => _OdakKarti(modul: odak),
+              ),
               const SizedBox(height: 12),
 
               // -------------------------------------------- hızlı su takibi
@@ -161,6 +170,75 @@ class AnaSayfa extends StatelessWidget {
   }
 }
 
+/// Ormanın küçük resmi, seviyesi ve sonraki seviyeye kalan puan.
+class _OrmanOzeti extends StatelessWidget {
+  final int puan;
+  final VoidCallback onTap;
+
+  const _OrmanOzeti({required this.puan, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final seviye = seviyeBul(puan);
+    final vurgu = okunurRenk(context, Renkler.ana);
+
+    return Kart(
+      yariCap: 22,
+      padding: const EdgeInsets.all(10),
+      onTap: onTap,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 128,
+            child: OrmanSahnesi(
+              seviye: seviye.no,
+              tamamlanan: tamamlananOrman(puan),
+              hareketli: false,
+              yariCap: 14,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Yaşam Ormanın · Seviye ${seviye.no}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: vurgu,
+                  ),
+                ),
+                Text(
+                  seviye.ad,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                IlerlemeCubugu(
+                  deger: seviyeIlerlemesi(puan),
+                  renk: vurgu,
+                  yukseklik: 6,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Sonraki seviyeye ${kalanPuan(puan)} puan',
+                  style: TextStyle(fontSize: 12, color: solukRenk(context)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Bu ay girilen kayıt sayısı: orman yeşili geçişli özet kartı.
 /// Dokununca üç değere göre dağılımı açılır.
 class _AyOzetiKarti extends StatefulWidget {
@@ -203,11 +281,10 @@ class _AyOzetiKartiState extends State<_AyOzetiKarti> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${ayVeYil(simdi).toUpperCase()} KATKI ÖZETİ',
+                      '${ayVeYil(simdi)} özeti',
                       style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                         color: Renkler.adacayiPastel.withValues(alpha: 0.9),
                       ),
                     ),
@@ -228,7 +305,7 @@ class _AyOzetiKartiState extends State<_AyOzetiKarti> {
                         const SizedBox(width: 8),
                         const Flexible(
                           child: Text(
-                            'somut iyilik ve geri dönüşüm',
+                            'kayıt',
                             style: TextStyle(
                               color: Renkler.adacayiPastel,
                               fontSize: 12,
@@ -240,7 +317,7 @@ class _AyOzetiKartiState extends State<_AyOzetiKarti> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Küçük adımlar kalıcı değişimler yaratır.',
+                      'Dağılımı görmek için dokun.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.82),
                         fontSize: 12,
@@ -274,6 +351,7 @@ class _AyOzetiKartiState extends State<_AyOzetiKarti> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final d in Deger.values)
                     Expanded(
@@ -383,7 +461,7 @@ class _OdakKarti extends StatelessWidget {
                       modul.aciklama,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: solukRenk(context)),
+                      style: TextStyle(fontSize: 12, color: solukRenk(context)),
                     ),
                   ],
                 ),
@@ -402,7 +480,7 @@ class _OdakKarti extends StatelessWidget {
                   ),
                   child: const Text(
                     'Değiştir',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -420,6 +498,7 @@ class _OdakKarti extends StatelessWidget {
             ),
             child: IntrinsicHeight(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (var i = 0; i < ozetler.length; i++) ...[
                     if (i > 0)
@@ -454,7 +533,7 @@ class _OdakKarti extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: solukRenk(context),
                     ),
@@ -463,7 +542,7 @@ class _OdakKarti extends StatelessWidget {
                 Text(
                   '%$yuzde',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: vurgu,
                   ),
@@ -526,7 +605,7 @@ class _HizliSuCubugu extends StatelessWidget {
                     Text(
                       'Günlük su',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: suRengi,
                       ),
@@ -561,7 +640,7 @@ class _HizliSuCubugu extends StatelessWidget {
             onPressed: () => _suEkle(context),
             child: const Text(
               '+250 ml',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
             ),
           ),
         ],

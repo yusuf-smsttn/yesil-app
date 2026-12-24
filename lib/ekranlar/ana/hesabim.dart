@@ -2,6 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:yesil_app/ekranlar/giris/ilk_kurulum.dart';
 import 'package:yesil_app/ekranlar/giris/tanitim.dart';
+import 'package:yesil_app/ekranlar/hesap/guncelleme_penceresi.dart';
+import 'package:yesil_app/ekranlar/hesap/hesap_islemleri.dart';
+import 'package:yesil_app/ekranlar/hesap/kaynaklar_ekrani.dart';
+import 'package:yesil_app/ekranlar/hesap/profil_karti.dart';
+import 'package:yesil_app/ekranlar/hesap/yasal_metinler.dart';
 import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/servisler/auth_servisi.dart';
@@ -43,6 +48,8 @@ class HesabimEkrani extends StatelessWidget {
     required String birim,
     required String alan,
     required num mevcut,
+    required double enAz,
+    required double enCok,
     bool tamSayi = true,
   }) async {
     final yeni = await sayiSor(
@@ -50,8 +57,10 @@ class HesabimEkrani extends StatelessWidget {
       baslik: baslik,
       birim: birim,
       baslangic: mevcut.toDouble(),
+      enAz: enAz,
+      enCok: enCok,
     );
-    if (yeni == null || yeni <= 0) return;
+    if (yeni == null) return;
     veri.kullaniciGuncelle({alan: tamSayi ? yeni.round() : yeni});
   }
 
@@ -81,11 +90,6 @@ class HesabimEkrani extends StatelessWidget {
         final k = veri.kullanici;
         if (k == null) return const SizedBox.shrink();
 
-        final simdi = DateTime.now();
-        final buAy = veri.kayitlar.where((r) => ayniAy(r.tarih, simdi)).length;
-        final sigaraGun = veri.sigara?.seriGun ?? 0;
-        final birikim = veri.sigara?.birikenPara ?? 0;
-
         return SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
@@ -104,126 +108,7 @@ class HesabimEkrani extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // ------------------------------------------ Profil kartı
-              Kart(
-                yariCap: 26,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Renkler.ana, Renkler.anaKoyu],
-                            ),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            k.ad.isEmpty
-                                ? '?'
-                                : k.ad.substring(0, 1).toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      k.ad,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 17,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const EtiketRozeti(
-                                    metin: 'Aktif üye',
-                                    renk: Renkler.ana,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                k.eposta,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: solukRenk(context),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: icKutuRengi(context),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: IntrinsicHeight(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: SayiKutusu(
-                                deger: '$sigaraGun gün',
-                                etiket: 'Sigarasız',
-                                renk: Renkler.ana,
-                                ortala: true,
-                              ),
-                            ),
-                            VerticalDivider(
-                              width: 1,
-                              color: kenarRengi(context),
-                            ),
-                            Expanded(
-                              child: SayiKutusu(
-                                deger: '$buAy',
-                                etiket: 'Aylık iyilik',
-                                ortala: true,
-                              ),
-                            ),
-                            VerticalDivider(
-                              width: 1,
-                              color: kenarRengi(context),
-                            ),
-                            Expanded(
-                              child: SayiKutusu(
-                                deger: paraYaz(birikim),
-                                etiket: 'Birikim',
-                                ortala: true,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ProfilKarti(kullanici: k),
 
               // ---------------------------------------- Görünüm seçici
               const BolumBasligi('Görünüm teması'),
@@ -312,6 +197,8 @@ class HesabimEkrani extends StatelessWidget {
                         birim: 'ml',
                         alan: 'suHedefiMl',
                         mevcut: k.suHedefiMl,
+                        enAz: 500,
+                        enCok: 6000,
                       ),
                     ),
                     _AyarSatiri(
@@ -325,6 +212,8 @@ class HesabimEkrani extends StatelessWidget {
                         birim: 'adım',
                         alan: 'adimHedefi',
                         mevcut: k.adimHedefi,
+                        enAz: 500,
+                        enCok: 50000,
                       ),
                     ),
                     _AyarSatiri(
@@ -339,6 +228,8 @@ class HesabimEkrani extends StatelessWidget {
                         birim: 'm',
                         alan: 'adimUzunlugu',
                         mevcut: k.adimUzunlugu,
+                        enAz: 0.3,
+                        enCok: 1.2,
                         tamSayi: false,
                       ),
                     ),
@@ -422,13 +313,20 @@ class HesabimEkrani extends StatelessWidget {
                       ),
                     ),
                     _AyarSatiri(
+                      ikon: Icons.system_update_rounded,
+                      renk: Renkler.geriDonusum,
+                      baslik: 'Güncellemeleri denetle',
+                      altYazi: 'Yüklü sürüm $uygulamaSurumu',
+                      onTap: () => guncellemeleriDenetle(context),
+                    ),
+                    _AyarSatiri(
                       ikon: Icons.info_outline_rounded,
                       renk: Renkler.ana,
                       baslik: 'Hakkında',
                       onTap: () => showAboutDialog(
                         context: context,
                         applicationName: 'Yeşil Yaşam',
-                        applicationVersion: '1.0.0',
+                        applicationVersion: uygulamaSurumu,
                         children: const [
                           Text(
                             'Mobil Uygulama Programlama dersi projesi. '
@@ -469,14 +367,14 @@ class HesabimEkrani extends StatelessWidget {
                           context,
                           yazi: 'KVKK aydınlatma',
                           baslik: 'KVKK aydınlatma metni',
-                          metin: _kvkkMetni,
+                          metin: kvkkMetni,
                         ),
                         const SizedBox(width: 8),
                         _metinDugmesi(
                           context,
                           yazi: 'Sağlık verisi rızası',
                           baslik: 'Sağlık verisi açık rıza metni',
-                          metin: _saglikRizaMetni,
+                          metin: saglikRizaMetni,
                         ),
                       ],
                     ),
@@ -486,7 +384,7 @@ class HesabimEkrani extends StatelessWidget {
                       cerceveRengi: Renkler.esya,
                       ikon: Icons.restart_alt_rounded,
                       yazi: 'Yalnızca aktivite verilerimi sıfırla',
-                      onPressed: () => _verileriSifirlaSor(context),
+                      onPressed: () => verileriSifirlaSor(context),
                     ),
                     const SizedBox(height: 8),
                     _uyariDugmesi(
@@ -494,7 +392,7 @@ class HesabimEkrani extends StatelessWidget {
                       cerceveRengi: Renkler.kan,
                       ikon: Icons.delete_forever_rounded,
                       yazi: 'Hesabımı kalıcı olarak sil',
-                      onPressed: () => _hesabiSilSor(context),
+                      onPressed: () => hesabiSilSor(context),
                     ),
                   ],
                 ),
@@ -520,7 +418,7 @@ class HesabimEkrani extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        onPressed: () => _yasalMetinAc(context, baslik: baslik, metin: metin),
+        onPressed: () => yasalMetinAc(context, baslik: baslik, metin: metin),
         child: Text(
           yazi,
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -555,133 +453,7 @@ class HesabimEkrani extends StatelessWidget {
       ),
     );
   }
-
-  void _yasalMetinAc(
-    BuildContext context, {
-    required String baslik,
-    required String metin,
-  }) {
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(baslik),
-        content: SingleChildScrollView(
-          child: Text(metin, style: const TextStyle(height: 1.45)),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(c).pop(),
-            child: const Text('Okudum, kapat'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _verileriSifirlaSor(BuildContext context) async {
-    final onay = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Aktivite verileri sıfırlansın mı?'),
-        content: const Text(
-          'Profil bilgilerin ve hedeflerin korunur. Tüm kayıtların, günlük '
-          'su/adım verilerin ve sigara sayacın silinir.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(c).pop(false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(c).pop(true),
-            child: const Text('Sıfırla'),
-          ),
-        ],
-      ),
-    );
-    if (onay != true || !context.mounted) return;
-    veri.verileriSifirla();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Aktivite verilerin sıfırlandı.')),
-    );
-  }
-
-  /// Hesap silme: Firebase güvenlik için şifreyi yeniden ister. Şifre bu
-  /// pencerede alınır, AuthServisi.hesabiSil önce şifreyi doğrular.
-  Future<void> _hesabiSilSor(BuildContext context) async {
-    final sifreKutusu = TextEditingController();
-    final onay = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Hesabın kalıcı olarak silinsin mi?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Hesabın, profil bilgilerin ve tüm geçmiş kayıtların kalıcı '
-              'olarak silinir. Bu işlem geri alınamaz. Onaylamak için '
-              'şifreni yaz.',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: sifreKutusu,
-              obscureText: true,
-              decoration: alanStili('Şifre', Icons.lock_outline),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(c).pop(false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Renkler.kan),
-            onPressed: () => Navigator.of(c).pop(true),
-            child: const Text('Kalıcı olarak sil'),
-          ),
-        ],
-      ),
-    );
-    final sifre = sifreKutusu.text;
-    if (onay != true || !context.mounted) return;
-    if (sifre.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Hesabı silmek için şifreni yaz.')),
-      );
-      return;
-    }
-    try {
-      await AuthServisi().hesabiSil(sifre);
-    } catch (hata) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AuthServisi.hataMesaji(hata))),
-      );
-    }
-  }
 }
-
-const _kvkkMetni =
-    '1. Veri sorumlusu: Yeşil Yaşam, Mobil Uygulama Programlama dersi kapsamında '
-    'geliştirilen bireysel bir sürdürülebilirlik ve iyilik takip uygulamasıdır.\n\n'
-    '2. İşlenen veriler: Ad, e-posta, cinsiyet, kan grubu, günlük hedefler ile '
-    'kendi girdiğiniz geri dönüşüm, kan bağışı, sigarasız gün, su/adım ve '
-    'gönüllülük kayıtları yalnızca kendi hesabınıza özel olarak Cloud Firestore '
-    'üzerinde saklanır.\n\n'
-    '3. Haklarınız: 6698 sayılı KVKK kapsamında dilediğiniz zaman bu ekrandan '
-    'aktivite verilerinizi sıfırlayabilir veya hesabınızı tüm verilerinizle '
-    'birlikte kalıcı olarak silebilirsiniz.';
-
-const _saglikRizaMetni =
-    'Sigarasız Yaşam, Kan Bağışı ve Sağlıklı Yaşam modüllerinde paylaştığınız '
-    'bırakma tarihi, bağış tarihleri, günlük su ve adım kayıtları kişisel sağlık '
-    'verisi niteliğindedir.\n\n'
-    'Bu veriler yalnızca size özel iyileşme çizelgesi, kan bağışı uygunluk '
-    'hatırlatıcısı ve aylık raporunuzu oluşturmak amacıyla saklanır; üçüncü '
-    'taraflarla paylaşılmaz.\n\n'
-    'Tıbbi uyarı: Uygulama tıbbi tanı veya tedavi yerine geçmez. Kan bağışı '
-    'uygunluk kararını Kızılay hekimi verir.';
 
 /// Hesabım listesindeki bir satır: solda renkli ikon, başlık, alt yazı ve
 /// sağda ok. Aynı görünüm sekiz kez tekrar ettiği için tek widget'a alındı.
@@ -760,54 +532,6 @@ class _TemaSecenek extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class KaynaklarEkrani extends StatelessWidget {
-  const KaynaklarEkrani({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kaynaklarımız'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            'Uygulamadaki her sayı ve sağlık bilgisi aşağıdaki kaynaklara '
-            'dayanır. Bağlantıya dokununca kaynak açılır.',
-            style: TextStyle(color: solukRenk(context), fontSize: 13),
-          ),
-          const SizedBox(height: 12),
-          for (final kaynak in kaynaklar)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Kart(
-                yariCap: 20,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                onTap: () => baglantiAc(kaynak.adres),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    kaynak.konu,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
-                  ),
-                  subtitle: Text(
-                    kaynak.ad,
-                    style: TextStyle(fontSize: 12, color: solukRenk(context)),
-                  ),
-                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

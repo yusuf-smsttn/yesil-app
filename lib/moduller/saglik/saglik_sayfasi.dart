@@ -5,9 +5,11 @@ import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/moduller/saglik/saglik_modulu.dart';
 import 'package:yesil_app/servisler/adim_servisi.dart';
 import 'package:yesil_app/servisler/bildirim_servisi.dart';
+import 'package:yesil_app/servisler/saglik_baglantisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
+import 'package:yesil_app/widgetlar/su_bardagi.dart';
 import 'package:yesil_app/yardimci.dart';
 
 class SaglikSayfasi extends StatefulWidget {
@@ -20,12 +22,43 @@ class SaglikSayfasi extends StatefulWidget {
 class _SaglikSayfasiState extends State<SaglikSayfasi> {
   bool? _adimIzni;
 
+  /// Health Connect telefonda var mı, izin verildi mi? İkisi de sonradan
+  /// öğrenildiği için başta false.
+  bool _hcVar = false;
+  bool _hcIzni = false;
+
   @override
   void initState() {
     super.initState();
     adimServisi.izinVarMi().then((izin) {
       if (mounted) setState(() => _adimIzni = izin);
     });
+    _healthConnectKontrol();
+  }
+
+  Future<void> _healthConnectKontrol() async {
+    final hcVar = await saglikBaglantisi.varMi();
+    final izin = await saglikBaglantisi.izinVarMi();
+    if (!mounted) return;
+    setState(() {
+      _hcVar = hcVar;
+      _hcIzni = izin;
+    });
+  }
+
+  Future<void> _healthConnectBaglan() async {
+    final izin = await saglikBaglantisi.izinIste();
+    if (!mounted) return;
+    setState(() => _hcIzni = izin);
+    if (izin) {
+      adimServisi.saglikBaglantisindanOku(gecmisDahil: true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bağlanmadı. Adımlar sensörden sayılmaya devam eder.'),
+        ),
+      );
+    }
   }
 
   Future<void> _adimSayariAc() async {
@@ -51,15 +84,22 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
   }
 
   Future<void> _kmEkle(String alan, String ad) async {
-    final km = await sayiSor(context, baslik: '$ad (km)', birim: 'km');
-    if (km == null || km <= 0) return;
+    final km = await sayiSor(
+      context,
+      baslik: '$ad (km)',
+      birim: 'km',
+      enAz: 0.1,
+      enCok: 300,
+    );
+    if (km == null) return;
     veri.gunlukGuncelle(DateTime.now(), {alan: FieldValue.increment(km)});
   }
 
   @override
   Widget build(BuildContext context) {
+    // merge: hem veri değişince hem de her adımda bu ekran yenilenir.
     return ListenableBuilder(
-      listenable: veri,
+      listenable: Listenable.merge([veri, veri.adimDinleyici]),
       builder: (context, _) {
         final k = veri.kullanici;
         final b = veri.bugun;
@@ -167,14 +207,13 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
                                       'Adım sensörü aktif',
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 11,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
                                 const Text(
-                                  'Adımlar telefonun sensöründen gelir. '
-                                  'Emülatörde sensör yoktur.',
+                                  'Adımlar telefonun sensöründen gelir.',
                                   style: TextStyle(
                                     color: Colors.white70,
                                     fontSize: 12,
@@ -189,40 +228,58 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
                 ),
               ),
 
+              if (_hcVar) ...[
+                const SizedBox(height: 12),
+                _HealthConnectKarti(
+                  bagli: _hcIzni,
+                  onBaglan: _healthConnectBaglan,
+                ),
+              ],
+
               // ---------------------------------------------------- su
               const BolumBasligi('Su'),
               Kart(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        const IkonDairesi(
-                          ikon: Icons.water_drop,
-                          renk: Renkler.geriDonusum,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            '${b.suMl} / $suHedefi ml',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                    SuBardagi(oran: suHedefi <= 0 ? 0.0 : b.suMl / suHedefi),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${sayiYaz(b.suMl)} ml',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: '250 ml geri al',
-                          onPressed: b.suMl > 0 ? () => _su(-250) : null,
-                          icon: const Icon(Icons.remove_circle_outline),
-                        ),
-                        FilledButton(
-                          onPressed: () => _su(250),
-                          child: const Text('+250 ml'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    IlerlemeCubugu(
-                      deger: suHedefi <= 0 ? 0.0 : b.suMl / suHedefi,
-                      renk: Renkler.geriDonusum,
+                          Text(
+                            b.suMl >= suHedefi
+                                ? 'Bugünkü hedef tamam'
+                                : 'Hedefe ${sayiYaz(suHedefi - b.suMl)} ml kaldı',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: solukRenk(context),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              FilledButton(
+                                onPressed: () => _su(250),
+                                child: const Text('+250 ml'),
+                              ),
+                              IconButton(
+                                tooltip: '250 ml geri al',
+                                onPressed:
+                                    b.suMl > 0 ? () => _su(-250) : null,
+                                icon: const Icon(Icons.remove_circle_outline),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -264,17 +321,18 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: SayiKutusu(
-                            deger: '${sayiYaz(gunlukOnlenenCo2(b, adimUzunlugu), ondalik: 2)} kg',
+                            deger: co2Yaz(gunlukOnlenenCo2(b, adimUzunlugu)),
                             etiket: 'bugün',
                             renk: Renkler.saglik,
                           ),
                         ),
                         Expanded(
                           child: SayiKutusu(
-                            deger: '${sayiYaz(buAyOnlenenCo2(veri), ondalik: 1)} kg',
+                            deger: co2Yaz(buAyOnlenenCo2(veri)),
                             etiket: 'bu ay',
                             renk: Renkler.saglik,
                           ),
@@ -290,7 +348,7 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
                       style: TextStyle(fontSize: 12, color: solukRenk(context)),
                     ),
                     TextButton(
-                      onPressed: () => baglantiAc(kaynaklar.last.adres),
+                      onPressed: () => baglantiAc(kaynakUlasim.adres),
                       child: const Text('Kaynağı aç'),
                     ),
                   ],
@@ -301,6 +359,54 @@ class _SaglikSayfasiState extends State<SaglikSayfasi> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Health Connect bağlantısı: bağlı değilse açıklama ve düğme, bağlıysa
+/// kısa bir bilgi satırı.
+class _HealthConnectKarti extends StatelessWidget {
+  final bool bagli;
+  final VoidCallback onBaglan;
+
+  const _HealthConnectKarti({required this.bagli, required this.onBaglan});
+
+  @override
+  Widget build(BuildContext context) {
+    return Kart(
+      child: Row(
+        children: [
+          IkonDairesi(
+            ikon: bagli ? Icons.check_rounded : Icons.sync_rounded,
+            renk: Renkler.saglik,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bagli ? 'Health Connect bağlı' : 'Health Connect',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  bagli
+                      ? 'Sensörün kaçırdığı adımlar telefonun sağlık '
+                          'kaydından tamamlanıyor.'
+                      : 'Uygulama kapalıyken atılan adımlar telefonun sağlık '
+                          'kaydından tamamlanır. Yalnız adım sayısı okunur.',
+                  style: TextStyle(fontSize: 12, color: solukRenk(context)),
+                ),
+              ],
+            ),
+          ),
+          if (!bagli) ...[
+            const SizedBox(width: 8),
+            FilledButton(onPressed: onBaglan, child: const Text('Bağlan')),
+          ],
+        ],
+      ),
     );
   }
 }

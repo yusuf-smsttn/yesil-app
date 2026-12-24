@@ -112,7 +112,7 @@ void hizliKayitAc(BuildContext context) {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       color: solukRenk(pencere),
                                     ),
                                   ),

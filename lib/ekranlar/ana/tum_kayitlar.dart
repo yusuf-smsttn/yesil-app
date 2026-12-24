@@ -5,9 +5,10 @@ import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
 import 'package:yesil_app/widgetlar/kayit_satiri.dart';
 import 'package:yesil_app/widgetlar/ortak.dart';
+import 'package:yesil_app/yardimci.dart';
 
 /// Bütün kayıtların aranabilir ve modüle göre filtrelenebilir listesi.
-/// Yanlış girilen kayıtlar buradan silinebilir.
+/// Yanlış girilen kayıtlar buradan düzeltilebilir ya da silinebilir.
 class TumKayitlarEkrani extends StatefulWidget {
   const TumKayitlarEkrani({super.key});
 
@@ -30,7 +31,7 @@ class _TumKayitlarEkraniState extends State<TumKayitlarEkrani> {
 
   @override
   Widget build(BuildContext context) {
-    final aranan = _arama.text.trim().toLowerCase();
+    final aranan = kucukHarf(_arama.text.trim());
 
     return ListenableBuilder(
       listenable: veri,
@@ -40,7 +41,7 @@ class _TumKayitlarEkraniState extends State<TumKayitlarEkrani> {
           if (aranan.isEmpty) return true;
           final m = modulBul(k.modul);
           final metin =
-              '${m.baslik} ${m.kayitAciklamasi(k)} ${k.not}'.toLowerCase();
+              kucukHarf('${m.baslik} ${m.kayitAciklamasi(k)} ${k.not}');
           return metin.contains(aranan);
         }).toList();
 
@@ -115,7 +116,7 @@ class _TumKayitlarEkraniState extends State<TumKayitlarEkrani> {
                             ),
                             child: KayitSatiri(
                               kayit: filtrelenen[i],
-                              silinebilir: true,
+                              menulu: true,
                             ),
                           ),
                         ),

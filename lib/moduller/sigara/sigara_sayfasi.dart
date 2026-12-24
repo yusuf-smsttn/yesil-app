@@ -136,6 +136,7 @@ class _Icerik extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: SayiKutusu(
@@ -220,7 +221,7 @@ class _Icerik extends StatelessWidget {
                     SizedBox(height: 2),
                     Text(
                       'Akciğer nefesi ve 3 dakikalık destek rehberi',
-                      style: TextStyle(color: Colors.white70, fontSize: 11),
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
                 ),
@@ -236,7 +237,7 @@ class _Icerik extends StatelessWidget {
                   'Destek al',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -268,7 +269,7 @@ class _Icerik extends StatelessWidget {
         BolumBasligi(
           'Vücudundaki iyileşme',
           sag: TextButton(
-            onPressed: () => baglantiAc(kaynaklar.first.adres),
+            onPressed: () => baglantiAc(kaynakWho.adres),
             child: const Text('Kaynak: WHO'),
           ),
         ),

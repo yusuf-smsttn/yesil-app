@@ -5,6 +5,7 @@ import 'package:yesil_app/moduller/basit_modul_sayfasi.dart';
 import 'package:yesil_app/moduller/modul.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
 import 'package:yesil_app/tema.dart';
+import 'package:yesil_app/widgetlar/ortak.dart';
 import 'package:yesil_app/yardimci.dart';
 
 const gonulluAlanlari = <TurBilgisi>[
@@ -36,10 +37,16 @@ class GonulluModulu extends Modul {
 
   @override
   Widget kayitFormu() => const GonulluFormu();
+  @override
+  Widget duzenlemeFormu(Kayit kayit) => GonulluFormu(duzenlenen: kayit);
+
+  /// Aynı güne ait kayıtlardan en fazla bu kadarı puan kazandırır.
+  static const gunlukSinir = 2;
 
   /// Her gönüllülük kaydı 5 puan.
   @override
-  int puan(Kayit kayit) => 5;
+  int puan(Kayit kayit, VeriDeposu v) =>
+      v.ayniGunKayitlari(kayit).length < gunlukSinir ? 5 : 0;
 
   double toplamSaat(VeriDeposu v) {
     var toplam = 0.0;
@@ -71,11 +78,12 @@ class GonulluModulu extends Modul {
   @override
   String kayitAciklamasi(Kayit kayit) =>
       '${turBul(gonulluAlanlari, kayit.tur).ad} · '
-      '${sayiYaz(kayit.miktar, ondalik: 1)} saat';
+      '${kisaSayi(kayit.miktar)} saat';
 }
 
 class GonulluFormu extends StatefulWidget {
-  const GonulluFormu({super.key});
+  final Kayit? duzenlenen;
+  const GonulluFormu({super.key, this.duzenlenen});
 
   @override
   State<GonulluFormu> createState() => _GonulluFormuState();
@@ -85,8 +93,19 @@ class _GonulluFormuState extends State<GonulluFormu> {
   final _saat = TextEditingController(text: '2');
   final _not = TextEditingController();
   String _alan = gonulluAlanlari.first.id;
-  DateTime _tarih = sadeceGun(DateTime.now());
+  DateTime _tarih = DateTime.now();
   String? _hata;
+
+  @override
+  void initState() {
+    super.initState();
+    final eski = widget.duzenlenen;
+    if (eski == null) return;
+    _saat.text = kisaSayi(eski.miktar);
+    _not.text = eski.not;
+    _alan = eski.tur;
+    _tarih = eski.tarih;
+  }
 
   @override
   void dispose() {
@@ -95,24 +114,15 @@ class _GonulluFormuState extends State<GonulluFormu> {
     super.dispose();
   }
 
-  Future<void> _tarihSec() async {
-    final secilen = await showDatePicker(
-      context: context,
-      initialDate: _tarih,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
-    if (secilen != null) setState(() => _tarih = secilen);
-  }
-
   void _kaydet() {
     final saat = sayiOku(_saat.text);
-    if (saat == null || saat <= 0) {
-      setState(() => _hata = 'Süre sıfırdan büyük olmalı.');
+    if (saat == null || saat <= 0 || saat > 24) {
+      setState(() => _hata = 'Süre 0 ile 24 saat arasında olmalı.');
       return;
     }
     const modul = GonulluModulu();
     final kayit = Kayit(
+      id: widget.duzenlenen?.id,
       modul: modul.id,
       tarih: _tarih,
       tur: _alan,
@@ -120,7 +130,12 @@ class _GonulluFormuState extends State<GonulluFormu> {
       birim: 'saat',
       not: _not.text.trim(),
     );
-    veri.kayitEkle(kayit.puanIle(modul.puan(kayit)));
+    final puanli = kayit.puanIle(modul.puan(kayit, veri));
+    if (widget.duzenlenen == null) {
+      veri.kayitEkle(puanli);
+    } else {
+      veri.kayitYaz(puanli);
+    }
     Navigator.of(context).pop();
   }
 
@@ -128,7 +143,9 @@ class _GonulluFormuState extends State<GonulluFormu> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gönüllülük'),
+        title: Text(
+          widget.duzenlenen == null ? 'Gönüllülük' : 'Kaydı düzenle',
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -151,15 +168,9 @@ class _GonulluFormuState extends State<GonulluFormu> {
               ],
             ),
             const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event),
-              title: const Text('Tarih'),
-              subtitle: Text(tarihYaz(_tarih)),
-              trailing: TextButton(
-                onPressed: _tarihSec,
-                child: const Text('Değiştir'),
-              ),
+            TarihSatiri(
+              tarih: _tarih,
+              onSecildi: (gun) => setState(() => _tarih = gun),
             ),
             TextField(
               controller: _saat,
