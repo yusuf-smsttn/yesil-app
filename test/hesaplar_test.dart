@@ -1,31 +1,105 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesil_app/katsayilar.dart';
 import 'package:yesil_app/modeller/gunluk.dart';
 import 'package:yesil_app/modeller/kayit.dart';
 import 'package:yesil_app/modeller/kullanici.dart';
 import 'package:yesil_app/modeller/sigara_ayar.dart';
+import 'package:yesil_app/moduller/esya/esya_modulu.dart';
 import 'package:yesil_app/moduller/geri_donusum/geri_donusum_modulu.dart';
 import 'package:yesil_app/moduller/kan/kan_modulu.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/moduller/saglik/saglik_modulu.dart';
 import 'package:yesil_app/servisler/adim_servisi.dart';
+import 'package:yesil_app/servisler/guncelleme_servisi.dart';
 import 'package:yesil_app/servisler/veri_servisi.dart';
+import 'package:yesil_app/widgetlar/orman_sahnesi.dart';
 import 'package:yesil_app/yardimci.dart';
 
 void main() {
   group('Yaşam Ormanı seviyeleri', () {
     test('seviye eşikleri doğru çalışıyor', () {
       expect(seviyeBul(0).no, 1);
-      expect(seviyeBul(14).no, 1);
-      expect(seviyeBul(15).no, 2);
-      expect(seviyeBul(399).no, 9);
-      expect(seviyeBul(400).no, 10);
-      expect(seviyeBul(900).no, 10);
+      expect(seviyeBul(9).no, 1);
+      expect(seviyeBul(10).no, 2);
+      expect(seviyeBul(134).no, 6);
+      expect(seviyeBul(135).no, 7);
+      expect(seviyeBul(1045).no, 20);
     });
 
-    test('son seviyede ilerleme 1 döner', () {
-      expect(seviyeIlerlemesi(400), 1.0);
-      expect(sonrakiSeviye(seviyeBul(400)), isNull);
+    test('20 seviye var ve eşikler hep artıyor', () {
+      expect(seviyeler.length, 20);
+      for (var i = 1; i < seviyeler.length; i++) {
+        expect(seviyeler[i].no, i + 1);
+        expect(seviyeler[i].esik, greaterThan(seviyeler[i - 1].esik));
+      }
+      expect(ormanPuani, greaterThan(seviyeler.last.esik));
+    });
+
+    test('orman bitince koruya dikilir ve yeni tohumla başlanır', () {
+      expect(tamamlananOrman(1149), 0);
+      expect(seviyeBul(1149).no, 20);
+      expect(tamamlananOrman(1150), 1);
+      expect(seviyeBul(1150).no, 1);
+      // Seviye sayısı düşmez, 21'den devam eder.
+      expect(toplamSeviye(1149), 20);
+      expect(toplamSeviye(1150), 21);
+    });
+
+    test('kalan puan ve ilerleme', () {
+      expect(kalanPuan(0), 10);
+      expect(kalanPuan(1100), 50); // son seviyede ormanın bitişine kalan
+      expect(seviyeIlerlemesi(10), 0);
+      expect(seviyeIlerlemesi(20), closeTo(10 / 15, 0.001));
+    });
+
+    test('mevsim ve günün vakti tarihten bulunur', () {
+      expect(mevsimBul(DateTime(2026, 12, 23)), Mevsim.kis);
+      expect(mevsimBul(DateTime(2026, 4, 1)), Mevsim.ilkbahar);
+      expect(vakitBul(DateTime(2026, 12, 23, 12)), GunVakti.gunduz);
+      expect(vakitBul(DateTime(2026, 12, 23, 23)), GunVakti.gece);
+    });
+  });
+
+  group('Günlük puan sınırları', () {
+    Kayit esya(String id, double adet, {int gun = 23}) => Kayit(
+          id: id,
+          modul: 'esya',
+          tarih: DateTime(2026, 12, gun, 10),
+          miktar: adet,
+        );
+
+    test('bir günde en fazla 5 eşya puan kazandırır', () {
+      final depo = VeriDeposu()..kayitlar = [esya('a', 4)];
+      const modul = EsyaModulu();
+      expect(modul.puan(esya('b', 1), depo), 3);
+      expect(modul.puan(esya('b', 100), depo), 3); // 5 - 4 = 1 eşya kaldı
+      expect(modul.puan(esya('b', 2, gun: 22), depo), 6); // başka gün
+    });
+
+    test('düzenlenen kayıt kendi sınırından düşülmez', () {
+      final depo = VeriDeposu()..kayitlar = [esya('a', 4)];
+      expect(const EsyaModulu().puan(esya('a', 5), depo), 15);
+    });
+
+    test('elle 5 teslimden sonrası puansız, QR ile her zaman puanlı', () {
+      final gun = DateTime(2026, 12, 23, 9);
+      final depo = VeriDeposu()
+        ..kayitlar = [
+          for (var i = 0; i < 5; i++)
+            Kayit(id: '$i', modul: 'geri_donusum', tarih: gun, tur: 'cam'),
+        ];
+      const modul = GeriDonusumModulu();
+      final elle = Kayit(modul: 'geri_donusum', tarih: gun, tur: 'cam');
+      final qr = Kayit(
+        modul: 'geri_donusum',
+        tarih: gun,
+        tur: 'cam',
+        qrIle: true,
+      );
+      expect(modul.puan(elle, depo), 0);
+      expect(modul.puan(qr, depo), 3);
     });
   });
 
@@ -87,6 +161,30 @@ void main() {
       );
       // 10 şişe x 0,02 kg = 0,2 kg; 0,2 kg x 1,25 = 0,25 kg CO2e
       expect(kayitCo2(kayit), closeTo(0.25, 0.0001));
+    });
+
+    test('alüminyum kutu ve cam şişe adetle girilebilir', () {
+      Kayit adetle(String tur, String birim) => Kayit(
+            modul: 'geri_donusum',
+            tarih: DateTime.now(),
+            tur: tur,
+            miktar: 100,
+            birim: birim,
+          );
+      // 100 kutu x 9,43 g = 0,943 kg; 0,943 x 10,06
+      expect(kayitCo2(adetle('metal', 'kutu')), closeTo(9.487, 0.001));
+      // 100 şişe x 170 g = 17 kg; 17 x 0,31
+      expect(kayitCo2(adetle('cam', 'şişe')), closeTo(5.27, 0.001));
+    });
+
+    test('depozito toplamı', () {
+      final depo = VeriDeposu()
+        ..kayitlar = [
+          Kayit(modul: 'geri_donusum', tarih: DateTime.now(), depozito: 12),
+          Kayit(modul: 'geri_donusum', tarih: DateTime.now(), depozito: 3),
+          Kayit(modul: 'geri_donusum', tarih: DateTime.now()),
+        ];
+      expect(toplamDepozito(depo), 15);
     });
 
     test('EPA katsayılarıyla CO2 hesabı', () {
@@ -172,7 +270,71 @@ void main() {
     });
   });
 
+  group('Health Connect ile adım tamamlama', () {
+    test('daha yüksek toplam korunur, yeni adımlar üstüne eklenir', () {
+      // Sensör 4.000 saydı, Health Connect 5.000 dedi ve 5.000 kaydedildi.
+      final ilk = gunlukAdimHesapla(
+        sensor: 14010,
+        bugunKayitliAdim: 5000,
+        bugunBaslangic: 10000,
+        bugunSonSensor: 14000,
+        dunSonSensor: 10000,
+      );
+      expect(ilk.adim, 5000);
+      expect(ilk.baslangicDegisti, isTrue);
+
+      final sonra = gunlukAdimHesapla(
+        sensor: 14060,
+        bugunKayitliAdim: ilk.adim,
+        bugunBaslangic: ilk.baslangic,
+        bugunSonSensor: 14010,
+        dunSonSensor: 10000,
+      );
+      expect(sonra.adim, 5050);
+      expect(sonra.baslangicDegisti, isFalse);
+    });
+  });
+
+  group('Güncelleme denetimi', () {
+    test('sürüm numaraları sayı olarak karşılaştırılır', () {
+      expect(surumDahaYeni('1.1.0', '1.0.0'), isTrue);
+      expect(surumDahaYeni('1.10.0', '1.9.0'), isTrue);
+      expect(surumDahaYeni('1.1.0', '1.1.0'), isFalse);
+      expect(surumDahaYeni('1.0.9', '1.1.0'), isFalse);
+      expect(surumDahaYeni('2.0', '1.9.9'), isTrue);
+    });
+
+    test('GitHub cevabından sürüm bilgisi okunur', () {
+      final s = Surum.haritadan({
+        'tag_name': 'v1.2.0',
+        'html_url': 'https://github.com/ornek',
+        'body': 'Yenilikler',
+      });
+      expect(s.no, '1.2.0');
+      expect(s.sayfa, 'https://github.com/ornek');
+      expect(s.notlar, 'Yenilikler');
+    });
+
+    test('uygulamadaki sürüm pubspec.yaml ile aynı', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      expect(pubspec, contains('version: $uygulamaSurumu+'));
+    });
+  });
+
   group('Yardımcı fonksiyonlar', () {
+    test('kısa sayı ve CO2 yazımı', () {
+      expect(kisaSayi(2), '2');
+      expect(kisaSayi(2.5), '2,5');
+      expect(co2Yaz(0.0949), '95 g');
+      expect(co2Yaz(0), '0,0 kg');
+      expect(co2Yaz(2.5), '2,5 kg');
+    });
+
+    test('Türkçe büyük ve küçük harf', () {
+      expect(kucukHarf('İYİLİK IŞIK'), 'iyilik ışık');
+      expect(buyukHarf('ibrahim'), 'İBRAHİM');
+    });
+
     test('virgüllü ve noktalı sayı okuma', () {
       expect(sayiOku('2,5'), 2.5);
       expect(sayiOku('2.5'), 2.5);
