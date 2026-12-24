@@ -8,7 +8,9 @@ import 'package:yesil_app/modeller/kullanici.dart';
 import 'package:yesil_app/modeller/sigara_ayar.dart';
 import 'package:yesil_app/moduller/esya/esya_modulu.dart';
 import 'package:yesil_app/moduller/geri_donusum/geri_donusum_modulu.dart';
+import 'package:yesil_app/moduller/gonullu/gonullu_modulu.dart';
 import 'package:yesil_app/moduller/kan/kan_modulu.dart';
+import 'package:yesil_app/moduller/modul.dart';
 import 'package:yesil_app/moduller/moduller.dart';
 import 'package:yesil_app/moduller/saglik/saglik_modulu.dart';
 import 'package:yesil_app/servisler/adim_servisi.dart';
@@ -63,43 +65,72 @@ void main() {
   });
 
   group('Günlük puan sınırları', () {
-    Kayit esya(String id, double adet, {int gun = 23}) => Kayit(
+    Kayit kayit(
+      String modul,
+      String id, {
+      double adet = 1,
+      int gun = 23,
+      bool qr = false,
+    }) =>
+        Kayit(
           id: id,
-          modul: 'esya',
+          modul: modul,
           tarih: DateTime(2026, 12, gun, 10),
           miktar: adet,
+          qrIle: qr,
         );
 
+    /// Uygulamadaki gibi: puanı hesaplar ve kaydı depoya yazar. Aynı id
+    /// varsa üzerine yazılır (düzenleme).
+    int kaydet(VeriDeposu depo, Modul modul, Kayit k) {
+      final puan = modul.puan(k, depo);
+      depo.kayitlar = [
+        ...depo.kayitlar.where((e) => e.id != k.id),
+        k.puanIle(puan),
+      ];
+      return puan;
+    }
+
     test('bir günde en fazla 5 eşya puan kazandırır', () {
-      final depo = VeriDeposu()..kayitlar = [esya('a', 4)];
       const modul = EsyaModulu();
-      expect(modul.puan(esya('b', 1), depo), 3);
-      expect(modul.puan(esya('b', 100), depo), 3); // 5 - 4 = 1 eşya kaldı
-      expect(modul.puan(esya('b', 2, gun: 22), depo), 6); // başka gün
+      final depo = VeriDeposu();
+      expect(kaydet(depo, modul, kayit('esya', 'a', adet: 4)), 12);
+      expect(kaydet(depo, modul, kayit('esya', 'b', adet: 100)), 3);
+      expect(kaydet(depo, modul, kayit('esya', 'c')), 0);
+      // Başka günün sınırı ayrı
+      expect(kaydet(depo, modul, kayit('esya', 'd', adet: 2, gun: 22)), 6);
     });
 
-    test('düzenlenen kayıt kendi sınırından düşülmez', () {
-      final depo = VeriDeposu()..kayitlar = [esya('a', 4)];
-      expect(const EsyaModulu().puan(esya('a', 5), depo), 15);
+    test('eşya kaydı düzenlenince günün toplam puanı düşmez', () {
+      const modul = EsyaModulu();
+      final depo = VeriDeposu();
+      kaydet(depo, modul, kayit('esya', 'a', adet: 3));
+      kaydet(depo, modul, kayit('esya', 'b', adet: 3));
+      expect(VeriDeposu.puanToplami(depo.kayitlar), 15);
+      kaydet(depo, modul, kayit('esya', 'a', adet: 3));
+      expect(VeriDeposu.puanToplami(depo.kayitlar), 15);
+    });
+
+    test('gönüllülükte 2 kayıt puanlı, düzenleme puan düşürmez', () {
+      const modul = GonulluModulu();
+      final depo = VeriDeposu();
+      expect(kaydet(depo, modul, kayit('gonullu', 'a')), 5);
+      expect(kaydet(depo, modul, kayit('gonullu', 'b')), 5);
+      expect(kaydet(depo, modul, kayit('gonullu', 'c')), 0);
+      expect(kaydet(depo, modul, kayit('gonullu', 'a')), 5);
+      expect(VeriDeposu.puanToplami(depo.kayitlar), 10);
     });
 
     test('elle 5 teslimden sonrası puansız, QR ile her zaman puanlı', () {
-      final gun = DateTime(2026, 12, 23, 9);
-      final depo = VeriDeposu()
-        ..kayitlar = [
-          for (var i = 0; i < 5; i++)
-            Kayit(id: '$i', modul: 'geri_donusum', tarih: gun, tur: 'cam'),
-        ];
       const modul = GeriDonusumModulu();
-      final elle = Kayit(modul: 'geri_donusum', tarih: gun, tur: 'cam');
-      final qr = Kayit(
-        modul: 'geri_donusum',
-        tarih: gun,
-        tur: 'cam',
-        qrIle: true,
-      );
-      expect(modul.puan(elle, depo), 0);
-      expect(modul.puan(qr, depo), 3);
+      final depo = VeriDeposu();
+      for (var i = 0; i < 5; i++) {
+        expect(kaydet(depo, modul, kayit('geri_donusum', '$i')), 3);
+      }
+      expect(kaydet(depo, modul, kayit('geri_donusum', '5')), 0);
+      expect(kaydet(depo, modul, kayit('geri_donusum', 'q', qr: true)), 3);
+      // İlk teslim düzenlenince puanını korur.
+      expect(kaydet(depo, modul, kayit('geri_donusum', '0')), 3);
     });
   });
 

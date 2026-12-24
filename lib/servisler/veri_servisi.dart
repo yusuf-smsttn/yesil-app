@@ -159,6 +159,15 @@ class VeriDeposu extends ChangeNotifier {
     }).toList();
   }
 
+  /// Verilen kayıtların toplam puanı.
+  static int puanToplami(Iterable<Kayit> liste) {
+    var toplam = 0;
+    for (final k in liste) {
+      toplam += k.puan;
+    }
+    return toplam;
+  }
+
   Gunluk gunluk(DateTime gun) => gunlukler[gunAnahtari(gun)] ?? const Gunluk();
 
   /// Bugünün değerleri. Sensörden bugüne ait anlık adım geldiyse adım olarak
@@ -258,6 +267,7 @@ class VeriDeposu extends ChangeNotifier {
     _yaz(_silmeListesi().commit());
     canliAdim = null;
     _canliAdimGunu = null;
+    adimDinleyici.value = 0;
   }
 
   /// Hesap silinirken çağrılır: aktivite verileriyle birlikte kullanıcı

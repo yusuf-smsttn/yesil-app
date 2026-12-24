@@ -37,8 +37,11 @@ class AuthServisi {
     }, SetOptions(merge: true));
   }
 
-  Future<void> sifreSifirla(String eposta) {
-    return _auth.sendPasswordResetEmail(email: eposta.trim());
+  /// Şifre yenileme bağlantısını postayla gönderir. Posta Türkçe gelsin diye
+  /// önce dil ayarlanır.
+  Future<void> sifreSifirla(String eposta) async {
+    await _auth.setLanguageCode('tr');
+    await _auth.sendPasswordResetEmail(email: eposta.trim());
   }
 
   Future<void> cikisYap() => _auth.signOut();

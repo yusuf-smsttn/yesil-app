@@ -50,16 +50,16 @@ class EsyaModulu extends Modul {
   /// kayda 100 adet yazıp ormanın yarısı geçilebilirdi.
   static const gunlukSinir = 5;
 
-  /// Bağışlanan her eşya 3 puan. O gün daha önce girilen eşyalar sınırdan
-  /// düşülür: önce 4, sonra 3 eşya girildiyse ikinci kayıtta 1 eşya sayılır.
+  /// Bağışlanan her eşya 3 puan. O günün diğer kayıtlarının aldığı puan
+  /// günlük sınırdan düşülür: önce 4, sonra 3 eşya girildiyse ikinci kayıtta
+  /// 1 eşya sayılır. Adet yerine puan toplandığı için eski bir kayıt
+  /// düzenlenince günün toplam puanı değişmez.
   @override
   int puan(Kayit kayit, VeriDeposu v) {
-    var kalan = gunlukSinir;
-    for (final k in v.ayniGunKayitlari(kayit)) {
-      kalan -= k.miktar.toInt();
-    }
+    final alinan = VeriDeposu.puanToplami(v.ayniGunKayitlari(kayit));
+    final kalan = 3 * gunlukSinir - alinan;
     if (kalan <= 0) return 0;
-    return 3 * min(kalan, kayit.miktar.toInt());
+    return min(kalan, 3 * kayit.miktar.toInt());
   }
 
   int toplamEsya(VeriDeposu v) {
@@ -89,7 +89,7 @@ class EsyaModulu extends Modul {
 
   @override
   String kayitAciklamasi(Kayit kayit) =>
-      '${kayit.miktar.toInt()} adet ${turBul(esyaTurleri, kayit.tur).ad.toLowerCase()}';
+      '${kayit.miktar.toInt()} adet ${kucukHarf(turBul(esyaTurleri, kayit.tur).ad)}';
 }
 
 class EsyaFormu extends StatefulWidget {
