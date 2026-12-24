@@ -48,8 +48,13 @@ abstract class Modul {
   /// + düğmesinden açılan hızlı kayıt ekranı.
   Widget kayitFormu();
 
+  /// Var olan bir kaydı düzenleme ekranı. Kayıt tutmayan modüllerde (sigara,
+  /// sağlık) null döner.
+  Widget? duzenlemeFormu(Kayit kayit) => null;
+
   /// Bir kaydın Yaşam Ormanı puanı. Kayıt eklenirken hesaplanıp saklanır.
-  int puan(Kayit kayit) => 0;
+  /// v: günlük sınırı olan modüller o günün diğer kayıtlarına bakar.
+  int puan(Kayit kayit, VeriDeposu v) => 0;
 
   /// Kayıt dışındaki verilerden gelen puan (sigarasız günler, su, km).
   int ekPuan(VeriDeposu v) => 0;

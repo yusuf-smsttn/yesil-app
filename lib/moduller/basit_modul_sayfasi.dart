@@ -65,6 +65,7 @@ class BasitModulSayfasi extends StatelessWidget {
                 yariCap: 28,
                 padding: const EdgeInsets.all(20),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (final o in ozetler)
                       Expanded(
@@ -126,7 +127,7 @@ class BasitModulSayfasi extends StatelessWidget {
                     : Column(
                         children: [
                           for (final k in kayitlar)
-                            KayitSatiri(kayit: k, silinebilir: true),
+                            KayitSatiri(kayit: k, menulu: true),
                         ],
                       ),
               ),
