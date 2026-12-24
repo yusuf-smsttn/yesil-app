@@ -1,5 +1,7 @@
 package com.example.yesil_app
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// Health Connect izin penceresi FragmentActivity istediği için FlutterActivity
+// yerine FlutterFragmentActivity kullanılıyor.
+class MainActivity : FlutterFragmentActivity()
