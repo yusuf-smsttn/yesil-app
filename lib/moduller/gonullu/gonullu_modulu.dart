@@ -43,10 +43,13 @@ class GonulluModulu extends Modul {
   /// Aynı güne ait kayıtlardan en fazla bu kadarı puan kazandırır.
   static const gunlukSinir = 2;
 
-  /// Her gönüllülük kaydı 5 puan.
+  /// Her gönüllülük kaydı 5 puan. O günün diğer kayıtları günlük sınırın
+  /// puanını zaten aldıysa 0.
   @override
-  int puan(Kayit kayit, VeriDeposu v) =>
-      v.ayniGunKayitlari(kayit).length < gunlukSinir ? 5 : 0;
+  int puan(Kayit kayit, VeriDeposu v) {
+    final alinan = VeriDeposu.puanToplami(v.ayniGunKayitlari(kayit));
+    return alinan < 5 * gunlukSinir ? 5 : 0;
+  }
 
   double toplamSaat(VeriDeposu v) {
     var toplam = 0.0;
