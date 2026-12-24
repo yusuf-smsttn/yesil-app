@@ -136,7 +136,7 @@ class _KategorilerEkraniState extends State<KategorilerEkrani> {
                             Text(
                               _filtreEtiketi(m.deger),
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 color: okunurRenk(context, m.renk),
                               ),
