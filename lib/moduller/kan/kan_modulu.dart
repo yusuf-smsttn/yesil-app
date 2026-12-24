@@ -33,9 +33,11 @@ class KanModulu extends Modul {
   Widget sayfa() => const KanSayfasi();
   @override
   Widget kayitFormu() => const KanFormu();
+  @override
+  Widget duzenlemeFormu(Kayit kayit) => KanFormu(duzenlenen: kayit);
 
   @override
-  int puan(Kayit kayit) => 10;
+  int puan(Kayit kayit, VeriDeposu v) => 10;
 
   @override
   List<Ozet> ozet(VeriDeposu v) {
