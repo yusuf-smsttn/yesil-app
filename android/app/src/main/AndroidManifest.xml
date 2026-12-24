@@ -2,6 +2,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Adım sayar (Sağlıklı Yaşam modülü) -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <!-- Health Connect'ten yalnız adım sayısı okunur (Sağlıklı Yaşam modülü) -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
     <!-- QR okuma (Geri Dönüşüm modülü) -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- Kan bağışı hatırlatma bildirimi (Android 13 ve sonrası izin ister) -->
@@ -33,7 +35,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Health Connect izin penceresindeki "gizlilik" bağlantısı uygulamayı açar -->
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
+            </intent-filter>
         </activity>
+        <!-- Aynı bağlantının Android 14 ve sonrasındaki karşılığı -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Zamanı gelen hatırlatmayı gösteren ve telefon yeniden başlayınca
              hatırlatmaları geri kuran alıcılar (flutter_local_notifications) -->
         <receiver
@@ -61,6 +78,11 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Android 13 ve öncesinde Health Connect ayrı bir uygulama -->
+        <package android:name="com.google.android.apps.healthdata"/>
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
+        </intent>
         <!-- ALO 171 araması ve kaynak bağlantıları için -->
         <intent>
             <action android:name="android.intent.action.DIAL"/>
