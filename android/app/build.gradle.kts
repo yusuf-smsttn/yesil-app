@@ -36,25 +36,27 @@ android {
     }
 
     // GitHub'da derlenen APK hep aynı anahtarla imzalanır, yoksa telefon yeni
-    // sürümü eskisinin üstüne kurmaz. Anahtar dosyası depoda durmaz, derleme
-    // sırasında GitHub'ın gizli değerinden oluşturulur (.github/workflows).
-    // Dosya gizli olduğu için şifresinin burada yazması sorun değil.
+    // sürümü eskisinin üstüne kurmaz. Anahtar dosyası da şifresi de depoda
+    // durmaz, derleme sırasında GitHub'ın gizli değerlerinden gelir
+    // (.github/workflows). Şifre IMZA_SIFRESI ortam değişkeninden okunur.
     val imzaDosyasi = rootProject.file("imza.jks")
+    val imzaSifresi = System.getenv("IMZA_SIFRESI") ?: ""
+    val imzaVar = imzaDosyasi.exists() && imzaSifresi.isNotEmpty()
     signingConfigs {
-        if (imzaDosyasi.exists()) {
+        if (imzaVar) {
             create("yayin") {
                 storeFile = imzaDosyasi
-                storePassword = "yesilyasam"
+                storePassword = imzaSifresi
                 keyAlias = "yesilyasam"
-                keyPassword = "yesilyasam"
+                keyPassword = imzaSifresi
             }
         }
     }
 
     buildTypes {
         release {
-            // Bilgisayarda anahtar yoksa eskisi gibi debug anahtarı kullanılır.
-            val imza = if (imzaDosyasi.exists()) "yayin" else "debug"
+            // Anahtar ya da şifre yoksa eskisi gibi debug anahtarı kullanılır.
+            val imza = if (imzaVar) "yayin" else "debug"
             signingConfig = signingConfigs.getByName(imza)
         }
     }

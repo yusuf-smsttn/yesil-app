@@ -44,18 +44,35 @@ jobs:
         id: imza
         env:
           IMZA_ANAHTARI: ${{ secrets.IMZA_ANAHTARI }}
+          IMZA_SIFRESI: ${{ secrets.IMZA_SIFRESI }}
         run: |
-          if [ -n "$IMZA_ANAHTARI" ]; then
+          if [ -n "$IMZA_ANAHTARI" ] && [ -n "$IMZA_SIFRESI" ]; then
             echo "$IMZA_ANAHTARI" | base64 -d > android/imza.jks
             echo "var=evet" >> "$GITHUB_OUTPUT"
           else
-            echo "IMZA_ANAHTARI tanımlı değil, APK yayımlanmayacak."
+            echo "IMZA_ANAHTARI ya da IMZA_SIFRESI tanımlı değil, APK yayımlanmayacak."
           fi
 
       - name: APK derleme
+        env:
+          IMZA_SIFRESI: ${{ secrets.IMZA_SIFRESI }}
         run: |
           flutter build apk --release
           mv build/app/outputs/flutter-apk/app-release.apk YesilYasam.apk
+
+      # APK yanlış anahtarla (örneğin debug anahtarıyla) imzalanırsa telefon onu
+      # eski sürümün üstüne kurmaz. Böyle bir APK yayımlanmasın diye imzanın
+      # parmak izi beklenenle karşılaştırılır. Parmak izi gizli bilgi değildir.
+      - name: İmza denetimi
+        if: steps.imza.outputs.var == 'evet'
+        run: |
+          BEKLENEN=4f1910dca2ce86f1aaf0f1736b276b92e094940b94ed52ffb7e709b64df6a122
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs YesilYasam.apk | tee imza.txt
+          if ! grep -qi "SHA-256 digest: $BEKLENEN" imza.txt; then
+            echo "APK beklenen anahtarla imzalanmamış, yayımlanmayacak."
+            exit 1
+          fi
 
       - name: Yayımlama
         if: github.ref == 'refs/heads/main' && steps.imza.outputs.var == 'evet'
