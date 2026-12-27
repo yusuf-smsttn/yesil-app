@@ -44,15 +44,18 @@ jobs:
         id: imza
         env:
           IMZA_ANAHTARI: ${{ secrets.IMZA_ANAHTARI }}
+          IMZA_SIFRESI: ${{ secrets.IMZA_SIFRESI }}
         run: |
-          if [ -n "$IMZA_ANAHTARI" ]; then
+          if [ -n "$IMZA_ANAHTARI" ] && [ -n "$IMZA_SIFRESI" ]; then
             echo "$IMZA_ANAHTARI" | base64 -d > android/imza.jks
             echo "var=evet" >> "$GITHUB_OUTPUT"
           else
-            echo "IMZA_ANAHTARI tanımlı değil, APK yayımlanmayacak."
+            echo "IMZA_ANAHTARI ya da IMZA_SIFRESI tanımlı değil, APK yayımlanmayacak."
           fi
 
       - name: APK derleme
+        env:
+          IMZA_SIFRESI: ${{ secrets.IMZA_SIFRESI }}
         run: |
           flutter build apk --release
           mv build/app/outputs/flutter-apk/app-release.apk YesilYasam.apk

@@ -44,5 +44,10 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# İmza anahtarı depoya girmesin
+*.jks
+*.keystore
+key.properties
+
 # Widget Preview related
 .widget_preview/
